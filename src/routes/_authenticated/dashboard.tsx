@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, CreditCard, KeyRound, Plus, Smartphone } from "lucide-react";
+import { CalendarClock, CreditCard, KeyRound, Smartphone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, Stat, StatusBadge } from "@/components/brand";
@@ -59,9 +59,6 @@ function Dashboard() {
             <Button asChild>
               <Link to="/customers/new"><Smartphone /> {lang === "ur" ? "ڈیوائس شامل کریں" : "Add a Device"}</Link>
             </Button>
-            <Button asChild variant="outline">
-              <Link to="/customers/new"><Plus /> {t("newSale")}</Link>
-            </Button>
           </>
         }
       />
@@ -71,7 +68,6 @@ function Dashboard() {
           ["/installments", "Today's dues", CalendarClock],
           ["/customers", "Record payment", CreditCard],
           ["/devices", "Lock / Unlock code", KeyRound],
-          ["/customers/new", t("newSale"), Plus],
         ] as const).map(([to, label, Icon]) => (
           <Button key={to} asChild variant="outline" className="h-20 flex-col gap-1.5 text-sm font-semibold">
             <Link to={to}><Icon className="size-6" />{label}</Link>
