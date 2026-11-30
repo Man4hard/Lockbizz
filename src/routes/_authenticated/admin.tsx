@@ -1,0 +1,176 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { toast } from "sonner";
+import { Copy, Plus, QrCode } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EmptyState, PageHeader, StatusBadge } from "@/components/brand";
+import {
+  amISuperAdmin, createShop, listShops, resetOwnerPassword, savePlatformSettings, updateShop,
+} from "@/lib/admin.functions";
+import { fmtDate } from "@/lib/format";
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({
+    meta: [
+      { title: "Super Admin — Lockbizz" },
+      { name: "description", content: "Create shops, manage licenses and phone limits, and share each shop's admin app." },
+      { property: "og:title", content: "Super Admin — Lockbizz" },
+      { property: "og:description", content: "Create shops, manage licenses and phone limits, and share each shop's admin app." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: AdminPage,
+});
+
+async function resizeLogo(file: File): Promise<string> {
+  const img = await createImageBitmap(file);
+  const c = document.createElement("canvas");
+  c.width = c.height = 192;
+  const ctx = c.getContext("2d")!;
+  const s = Math.min(img.width, img.height);
+  ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 192, 192);
+  return c.toDataURL("image/png");
+}
+
+const inOneYear = () => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); return d.toISOString().slice(0, 10); };
+
+function AdminPage() {
+  const qc = useQueryClient();
+  const who = useQuery({ queryKey: ["am-super-admin"], queryFn: () => amISuperAdmin() });
+  const list = useServerFn(listShops);
+  const { data, isLoading } = useQuery({ queryKey: ["admin-shops"], queryFn: () => list(), enabled: !!who.data?.isSuperAdmin });
+  const upd = useServerFn(updateShop);
+  const reset = useServerFn(resetOwnerPassword);
+  const act = useMutation({
+    mutationFn: (v: Parameters<typeof upd>[0]["data"]) => upd({ data: v }),
+    onSuccess: () => { toast.success("Saved"); qc.invalidateQueries({ queryKey: ["admin-shops"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const [newOpen, setNewOpen] = useState(false);
+  const [qrFor, setQrFor] = useState<string | null>(null);
+
+  if (who.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!who.data?.isSuperAdmin) return <EmptyState>This page is only for the Lockbizz super admin.</EmptyState>;
+
+  const linkFor = (slug: string) => `${window.location.origin}/s/${slug}`;
+  return (
+    <>
+      <PageHeader title="Super Admin" subtitle="All shops using Lockbizz" actions={<Button onClick={() => setNewOpen(true)}><Plus /> New shop</Button>} />
+      {data && <PlatformCard initial={data.settings} />}
+      <h2 className="mb-2 mt-6 font-display text-lg font-bold">Shops</h2>
+      {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : !data?.shops.length ? <EmptyState>No shops yet.</EmptyState> : (
+        <div className="grid gap-3">
+          {data.shops.map((s) => (
+            <div key={s.id} className="lb-card space-y-3 p-4 text-sm">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  {s.logo_url ? <img src={s.logo_url} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <span className="size-10 shrink-0 rounded-lg bg-muted" />}
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{s.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{s.slug ? `@${s.slug}` : "no username"} · {s.plan} · {s.devices_used}/{s.device_quota} phones · valid until {fmtDate(s.license_expiry)}</p>
+                  </div>
+                </div>
+                <StatusBadge status={s.status} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => act.mutate({ tenantId: s.id, action: "renew" })}>Renew 1 year</Button>
+                <Button size="sm" variant="outline" onClick={() => {
+                  const v = prompt("New phone limit", String(s.device_quota));
+                  if (v && Number(v) > 0) act.mutate({ tenantId: s.id, action: "limit", deviceQuota: Math.round(Number(v)) });
+                }}>Change limit</Button>
+                {s.status === "active"
+                  ? <Button size="sm" variant="outline" onClick={() => act.mutate({ tenantId: s.id, action: "suspend" })}>Suspend</Button>
+                  : <Button size="sm" variant="outline" onClick={() => act.mutate({ tenantId: s.id, action: "reactivate" })}>Reactivate</Button>}
+                <Button size="sm" variant="outline" onClick={async () => {
+                  const pw = prompt("New starting password (min 8 characters)");
+                  if (!pw) return;
+                  try { await reset({ data: { tenantId: s.id, password: pw } }); toast.success("Password reset. Owner must change it at next login."); }
+                  catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
+                }}>Reset password</Button>
+                {s.slug && <>
+                  <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard.writeText(linkFor(s.slug!)); toast.success("Link copied"); }}><Copy /> Admin app link</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setQrFor(s.slug)}><QrCode /> Install QR</Button>
+                </>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <NewShopDialog open={newOpen} onOpenChange={setNewOpen} />
+      <Dialog open={!!qrFor} onOpenChange={(o) => !o && setQrFor(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Install the shop admin app</DialogTitle>
+            <DialogDescription>The shop owner scans this, opens the link and taps "Add to Home screen".</DialogDescription>
+          </DialogHeader>
+          {qrFor && <div className="flex flex-col items-center gap-2 rounded-xl bg-white p-4"><QRCodeSVG value={linkFor(qrFor)} size={240} /><p className="break-all text-xs text-black">{linkFor(qrFor)}</p></div>}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function PlatformCard({ initial }: { initial: { apk_url: string; apk_checksum: string } }) {
+  const [url, setUrl] = useState(initial.apk_url);
+  const [sum, setSum] = useState(initial.apk_checksum);
+  useEffect(() => { setUrl(initial.apk_url); setSum(initial.apk_checksum); }, [initial.apk_url, initial.apk_checksum]);
+  const save = useServerFn(savePlatformSettings);
+  const m = useMutation({ mutationFn: () => save({ data: { apkUrl: url.trim(), apkChecksum: sum.trim() } }), onSuccess: () => toast.success("Saved for all shops"), onError: (e: Error) => toast.error(e.message) });
+  return (
+    <div className="lb-card space-y-3 p-5">
+      <h2 className="font-display text-lg font-bold">Lock app (used by every shop)</h2>
+      <div className="space-y-1.5"><Label htmlFor="apk">APK download link (https)</Label><Input id="apk" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/…/app-release.apk" /></div>
+      <div className="space-y-1.5"><Label htmlFor="sum">Signature checksum (base64url SHA-256)</Label><Input id="sum" value={sum} onChange={(e) => setSum(e.target.value)} /></div>
+      <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending}>Save</Button>
+    </div>
+  );
+}
+
+function NewShopDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const qc = useQueryClient();
+  const create = useServerFn(createShop);
+  const blank = { name: "", ownerName: "", phone: "", username: "", password: "", plan: "standard", deviceQuota: "50", licenseExpiry: inOneYear(), brandColor: "#0f1b3d", logoUrl: "" };
+  const [f, setF] = useState(blank);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const m = useMutation({
+    mutationFn: () => create({ data: {
+      name: f.name, ownerName: f.ownerName, phone: f.phone, username: f.username, password: f.password, plan: f.plan,
+      deviceQuota: Number(f.deviceQuota), licenseExpiry: f.licenseExpiry, brandColor: f.brandColor, ...(f.logoUrl ? { logoUrl: f.logoUrl } : {}),
+    } }),
+    onSuccess: (r) => { toast.success(`Shop created. Login: ${r.slug}`); setF(blank); onOpenChange(false); qc.invalidateQueries({ queryKey: ["admin-shops"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+        <DialogHeader><DialogTitle>New shop</DialogTitle><DialogDescription>Creates the shop and its owner login.</DialogDescription></DialogHeader>
+        <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+          <div className="space-y-1.5"><Label htmlFor="n">Shop name</Label><Input id="n" required value={f.name} onChange={set("name")} /></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5"><Label htmlFor="o">Owner name</Label><Input id="o" value={f.ownerName} onChange={set("ownerName")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="ph">Owner phone</Label><Input id="ph" value={f.phone} onChange={set("phone")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="un">Username</Label><Input id="un" required autoCapitalize="none" value={f.username} onChange={set("username")} placeholder="alimobiles" /></div>
+            <div className="space-y-1.5"><Label htmlFor="pw">Starting password</Label><Input id="pw" required minLength={8} value={f.password} onChange={set("password")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="pl">Plan</Label><Input id="pl" required value={f.plan} onChange={set("plan")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="q">Phone limit</Label><Input id="q" type="number" min={1} required value={f.deviceQuota} onChange={set("deviceQuota")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="ex">License valid until</Label><Input id="ex" type="date" required value={f.licenseExpiry} onChange={set("licenseExpiry")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="c">Brand color</Label><Input id="c" type="color" value={f.brandColor} onChange={set("brandColor")} /></div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="lg">Logo</Label>
+            <Input id="lg" type="file" accept="image/*" onChange={async (e) => { const file = e.target.files?.[0]; if (file) setF({ ...f, logoUrl: await resizeLogo(file) }); }} />
+            {f.logoUrl && <img src={f.logoUrl} alt="Logo preview" className="size-16 rounded-lg" />}
+          </div>
+          <Button type="submit" disabled={m.isPending}>{m.isPending ? "Creating…" : "Create shop"}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,19 +1,24 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
-  BarChart3, CalendarClock, CreditCard, Languages, LayoutDashboard, Lock, LogOut, Menu, Settings, Smartphone, BookOpen, Users,
+  BarChart3, CalendarClock, CreditCard, Languages, LayoutDashboard, Lock, LogOut, Menu, Settings, Smartphone, BookOpen, Users, Crown,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { useI18n } from "@/lib/i18n";
+import { amISuperAdmin } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/auth" });
+    if (location.pathname !== "/change-password") {
+      const { data: prof } = await supabase.from("profiles").select("must_change_password").eq("id", data.user.id).maybeSingle();
+      if (prof?.must_change_password) throw redirect({ to: "/change-password" });
+    }
     return { userId: data.user.id };
   },
   component: Shell,
@@ -37,6 +42,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
     queryKey: ["tenant"],
     queryFn: async () => (await supabase.from("tenants").select("name, plan").single()).data,
   });
+  const { data: admin } = useQuery({ queryKey: ["am-super-admin"], queryFn: () => amISuperAdmin() });
   return (
     <div className="flex h-full flex-col bg-sidebar p-4 text-sidebar-foreground">
       <div className="mb-6 flex items-center gap-2 px-2 font-display text-lg font-bold">
@@ -62,6 +68,16 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
             {t(n.key)}
           </Link>
         ))}
+        {admin?.isSuperAdmin && (
+          <Link
+            to="/admin"
+            onClick={onNavigate}
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium opacity-80 transition hover:bg-sidebar-accent hover:opacity-100"
+            activeProps={{ className: "bg-sidebar-accent !opacity-100 text-sidebar-primary" }}
+          >
+            <Crown className="size-4" /> Super Admin
+          </Link>
+        )}
       </nav>
       <div className="space-y-1 border-t border-sidebar-border pt-3">
         <button

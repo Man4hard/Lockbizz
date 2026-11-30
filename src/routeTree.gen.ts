@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedChangePasswordRouteImport } from './routes/_authenticated/change-password'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDevicesRouteImport } from './routes/_authenticated/devices'
 import { Route as AuthenticatedEnrollGuideRouteImport } from './routes/_authenticated/enroll-guide'
@@ -19,11 +21,14 @@ import { Route as AuthenticatedInstallmentsRouteImport } from './routes/_authent
 import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticated/payments'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers.index'
 import { Route as AuthenticatedCustomersCustomerIdRouteImport } from './routes/_authenticated/customers.$customerId'
 import { Route as AuthenticatedCustomersNewRouteImport } from './routes/_authenticated/customers.new'
 import { Route as ApiPublicDeviceV1EventsRouteImport } from './routes/api/public/device/v1/events'
 import { Route as ApiPublicDeviceV1HeartbeatRouteImport } from './routes/api/public/device/v1/heartbeat'
+import { Route as ApiPublicShopSlugIconRouteImport } from './routes/api/public/shop/$slug.icon'
+import { Route as ApiPublicShopSlugManifestRouteImport } from './routes/api/public/shop/$slug.manifest'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -39,6 +44,17 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedChangePasswordRoute =
+  AuthenticatedChangePasswordRouteImport.update({
+    id: '/change-password',
+    path: '/change-password',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -76,6 +92,11 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const SSlugRoute = SSlugRouteImport.update({
+  id: '/s/$slug',
+  path: '/s/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCustomersIndexRoute =
   AuthenticatedCustomersIndexRouteImport.update({
     id: '/customers/',
@@ -105,10 +126,23 @@ const ApiPublicDeviceV1HeartbeatRoute =
     path: '/api/public/device/v1/heartbeat',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicShopSlugIconRoute = ApiPublicShopSlugIconRouteImport.update({
+  id: '/api/public/shop/$slug/icon',
+  path: '/api/public/shop/$slug/icon',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicShopSlugManifestRoute =
+  ApiPublicShopSlugManifestRouteImport.update({
+    id: '/api/public/shop/$slug/manifest',
+    path: '/api/public/shop/$slug/manifest',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/change-password': typeof AuthenticatedChangePasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/devices': typeof AuthenticatedDevicesRoute
   '/enroll-guide': typeof AuthenticatedEnrollGuideRoute
@@ -116,15 +150,20 @@ export interface FileRoutesByFullPath {
   '/payments': typeof AuthenticatedPaymentsRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/s/$slug': typeof SSlugRoute
   '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/customers/new': typeof AuthenticatedCustomersNewRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/api/public/device/v1/events': typeof ApiPublicDeviceV1EventsRoute
   '/api/public/device/v1/heartbeat': typeof ApiPublicDeviceV1HeartbeatRoute
+  '/api/public/shop/$slug/icon': typeof ApiPublicShopSlugIconRoute
+  '/api/public/shop/$slug/manifest': typeof ApiPublicShopSlugManifestRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/change-password': typeof AuthenticatedChangePasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/devices': typeof AuthenticatedDevicesRoute
   '/enroll-guide': typeof AuthenticatedEnrollGuideRoute
@@ -132,17 +171,22 @@ export interface FileRoutesByTo {
   '/payments': typeof AuthenticatedPaymentsRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/s/$slug': typeof SSlugRoute
   '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/customers/new': typeof AuthenticatedCustomersNewRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
   '/api/public/device/v1/events': typeof ApiPublicDeviceV1EventsRoute
   '/api/public/device/v1/heartbeat': typeof ApiPublicDeviceV1HeartbeatRoute
+  '/api/public/shop/$slug/icon': typeof ApiPublicShopSlugIconRoute
+  '/api/public/shop/$slug/manifest': typeof ApiPublicShopSlugManifestRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/change-password': typeof AuthenticatedChangePasswordRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/devices': typeof AuthenticatedDevicesRoute
   '/_authenticated/enroll-guide': typeof AuthenticatedEnrollGuideRoute
@@ -150,17 +194,22 @@ export interface FileRoutesById {
   '/_authenticated/payments': typeof AuthenticatedPaymentsRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/s/$slug': typeof SSlugRoute
   '/_authenticated/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/_authenticated/customers/new': typeof AuthenticatedCustomersNewRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/api/public/device/v1/events': typeof ApiPublicDeviceV1EventsRoute
   '/api/public/device/v1/heartbeat': typeof ApiPublicDeviceV1HeartbeatRoute
+  '/api/public/shop/$slug/icon': typeof ApiPublicShopSlugIconRoute
+  '/api/public/shop/$slug/manifest': typeof ApiPublicShopSlugManifestRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/admin'
+    | '/change-password'
     | '/dashboard'
     | '/devices'
     | '/enroll-guide'
@@ -168,15 +217,20 @@ export interface FileRouteTypes {
     | '/payments'
     | '/reports'
     | '/settings'
+    | '/s/$slug'
     | '/customers/$customerId'
     | '/customers/new'
     | '/customers/'
     | '/api/public/device/v1/events'
     | '/api/public/device/v1/heartbeat'
+    | '/api/public/shop/$slug/icon'
+    | '/api/public/shop/$slug/manifest'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/admin'
+    | '/change-password'
     | '/dashboard'
     | '/devices'
     | '/enroll-guide'
@@ -184,16 +238,21 @@ export interface FileRouteTypes {
     | '/payments'
     | '/reports'
     | '/settings'
+    | '/s/$slug'
     | '/customers/$customerId'
     | '/customers/new'
     | '/customers'
     | '/api/public/device/v1/events'
     | '/api/public/device/v1/heartbeat'
+    | '/api/public/shop/$slug/icon'
+    | '/api/public/shop/$slug/manifest'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/admin'
+    | '/_authenticated/change-password'
     | '/_authenticated/dashboard'
     | '/_authenticated/devices'
     | '/_authenticated/enroll-guide'
@@ -201,19 +260,25 @@ export interface FileRouteTypes {
     | '/_authenticated/payments'
     | '/_authenticated/reports'
     | '/_authenticated/settings'
+    | '/s/$slug'
     | '/_authenticated/customers/$customerId'
     | '/_authenticated/customers/new'
     | '/_authenticated/customers/'
     | '/api/public/device/v1/events'
     | '/api/public/device/v1/heartbeat'
+    | '/api/public/shop/$slug/icon'
+    | '/api/public/shop/$slug/manifest'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  SSlugRoute: typeof SSlugRoute
   ApiPublicDeviceV1EventsRoute: typeof ApiPublicDeviceV1EventsRoute
   ApiPublicDeviceV1HeartbeatRoute: typeof ApiPublicDeviceV1HeartbeatRoute
+  ApiPublicShopSlugIconRoute: typeof ApiPublicShopSlugIconRoute
+  ApiPublicShopSlugManifestRoute: typeof ApiPublicShopSlugManifestRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -238,6 +303,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/change-password': {
+      id: '/_authenticated/change-password'
+      path: '/change-password'
+      fullPath: '/change-password'
+      preLoaderRoute: typeof AuthenticatedChangePasswordRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
@@ -288,6 +367,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/s/$slug': {
+      id: '/s/$slug'
+      path: '/s/$slug'
+      fullPath: '/s/$slug'
+      preLoaderRoute: typeof SSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/customers/': {
       id: '/_authenticated/customers/'
       path: '/customers'
@@ -323,10 +409,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDeviceV1HeartbeatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/shop/$slug/icon': {
+      id: '/api/public/shop/$slug/icon'
+      path: '/api/public/shop/$slug/icon'
+      fullPath: '/api/public/shop/$slug/icon'
+      preLoaderRoute: typeof ApiPublicShopSlugIconRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/shop/$slug/manifest': {
+      id: '/api/public/shop/$slug/manifest'
+      path: '/api/public/shop/$slug/manifest'
+      fullPath: '/api/public/shop/$slug/manifest'
+      preLoaderRoute: typeof ApiPublicShopSlugManifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedChangePasswordRoute: typeof AuthenticatedChangePasswordRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDevicesRoute: typeof AuthenticatedDevicesRoute
   AuthenticatedEnrollGuideRoute: typeof AuthenticatedEnrollGuideRoute
@@ -340,6 +442,8 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedChangePasswordRoute: AuthenticatedChangePasswordRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDevicesRoute: AuthenticatedDevicesRoute,
   AuthenticatedEnrollGuideRoute: AuthenticatedEnrollGuideRoute,
@@ -359,8 +463,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  SSlugRoute: SSlugRoute,
   ApiPublicDeviceV1EventsRoute: ApiPublicDeviceV1EventsRoute,
   ApiPublicDeviceV1HeartbeatRoute: ApiPublicDeviceV1HeartbeatRoute,
+  ApiPublicShopSlugIconRoute: ApiPublicShopSlugIconRoute,
+  ApiPublicShopSlugManifestRoute: ApiPublicShopSlugManifestRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

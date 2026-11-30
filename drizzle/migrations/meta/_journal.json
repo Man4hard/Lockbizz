@@ -22,6 +22,27 @@
       "when": 1795618997240,
       "tag": "0002_device_setup_checklist",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796038094308,
+      "tag": "0003_shop_admin_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796038115399,
+      "tag": "0004_shop_logos_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796039790915,
+      "tag": "0005_lock_platform_settings",
+      "breakpoints": true
     }
   ]
 }

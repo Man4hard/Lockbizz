@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { enrollBlockReason } from "./license";
 import { bytesToHex, generateOfflineCode, sha256Hex, MAX_CODE_HOURS } from "./offline-code";
 
 const rand = (n: number) => bytesToHex(crypto.getRandomValues(new Uint8Array(n)));
@@ -19,14 +20,13 @@ export const enrollDevice = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase } = context;
     const { data: tenant } = await supabase.from("tenants").select("device_quota, license_expiry, status").single();
-    if (!tenant || tenant.status !== "active") throw new Error("Shop account is not active");
-    if (tenant.license_expiry && tenant.license_expiry < new Date().toISOString().slice(0, 10))
-      throw new Error("License expired. Renew to enroll more devices.");
+    if (!tenant) throw new Error("Shop account is not active");
     const { count } = await supabase
       .from("devices")
       .select("id", { count: "exact", head: true })
       .is("deleted_at", null);
-    if ((count ?? 0) >= tenant.device_quota) throw new Error(`Device quota reached (${tenant.device_quota})`);
+    const block = enrollBlockReason(tenant, count ?? 0, new Date().toISOString().slice(0, 10));
+    if (block) throw new Error(block);
 
     const { data: dev, error } = await supabase
       .from("devices")
@@ -60,10 +60,15 @@ export const getEnrollPayload = createServerFn({ method: "POST" })
     if (!dev) throw new Error("Device not found");
     const { data: tenant } = await supabase
       .from("tenants")
-      .select("name, phone, support_phone, apk_url, apk_checksum")
+      .select("name, phone, support_phone, apk_url, apk_checksum, status")
       .single();
-    if (!tenant?.apk_url || !tenant.apk_checksum)
-      throw new Error("Set the app download link and signature checksum in Settings first.");
+    if (!tenant || tenant.status !== "active") throw new Error("Shop account is not active");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: ps } = await supabaseAdmin.from("platform_settings").select("apk_url, apk_checksum").maybeSingle();
+    const apkUrl = tenant.apk_url || ps?.apk_url;
+    const apkChecksum = tenant.apk_checksum || ps?.apk_checksum;
+    if (!apkUrl || !apkChecksum)
+      throw new Error("The lock app link is not set up yet. Ask Lockbizz support.");
     const { data: ct } = await supabase
       .from("contracts")
       .select("grace_days, installments(due_date, amount, paid_amount, status, seq_no)")
@@ -73,7 +78,6 @@ export const getEnrollPayload = createServerFn({ method: "POST" })
       ?.filter((i) => i.status !== "paid")
       .sort((a, b) => a.seq_no - b.seq_no)[0];
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: sec } = await supabaseAdmin
       .from("device_secrets")
       .select("secret_hex, enroll_token")
@@ -83,8 +87,8 @@ export const getEnrollPayload = createServerFn({ method: "POST" })
 
     const payload = {
       "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": "pk.lockbizz.app/.LockbizzAdminReceiver",
-      "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": tenant.apk_url,
-      "android.app.extra.PROVISIONING_DEVICE_ADMIN_SIGNATURE_CHECKSUM": tenant.apk_checksum,
+      "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": apkUrl,
+      "android.app.extra.PROVISIONING_DEVICE_ADMIN_SIGNATURE_CHECKSUM": apkChecksum,
       "android.app.extra.PROVISIONING_SKIP_ENCRYPTION": false,
       "android.app.extra.PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED": true,
       "android.app.extra.PROVISIONING_ADMIN_EXTRAS_BUNDLE": {

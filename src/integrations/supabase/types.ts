@@ -527,10 +527,32 @@ export type Database = {
           },
         ]
       }
+      platform_settings: {
+        Row: {
+          apk_checksum: string | null
+          apk_url: string | null
+          id: boolean
+          updated_at: string
+        }
+        Insert: {
+          apk_checksum?: string | null
+          apk_url?: string | null
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          apk_checksum?: string | null
+          apk_url?: string | null
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
           id: string
+          must_change_password: boolean
           name: string | null
           phone: string | null
           tenant_id: string
@@ -538,6 +560,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id: string
+          must_change_password?: boolean
           name?: string | null
           phone?: string | null
           tenant_id: string
@@ -545,6 +568,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          must_change_password?: boolean
           name?: string | null
           phone?: string | null
           tenant_id?: string
@@ -563,13 +587,22 @@ export type Database = {
         Row: {
           apk_checksum: string | null
           apk_url: string | null
+          brand_color: string | null
           created_at: string
           device_quota: number
+          easypaisa_number: string | null
+          easypaisa_title: string | null
           id: string
+          jazzcash_number: string | null
+          jazzcash_title: string | null
           license_expiry: string | null
+          logo_url: string | null
           name: string
           phone: string | null
           plan: string
+          raast_number: string | null
+          raast_title: string | null
+          slug: string | null
           status: string
           support_phone: string | null
           updated_at: string
@@ -577,13 +610,22 @@ export type Database = {
         Insert: {
           apk_checksum?: string | null
           apk_url?: string | null
+          brand_color?: string | null
           created_at?: string
           device_quota?: number
+          easypaisa_number?: string | null
+          easypaisa_title?: string | null
           id?: string
+          jazzcash_number?: string | null
+          jazzcash_title?: string | null
           license_expiry?: string | null
+          logo_url?: string | null
           name: string
           phone?: string | null
           plan?: string
+          raast_number?: string | null
+          raast_title?: string | null
+          slug?: string | null
           status?: string
           support_phone?: string | null
           updated_at?: string
@@ -591,13 +633,22 @@ export type Database = {
         Update: {
           apk_checksum?: string | null
           apk_url?: string | null
+          brand_color?: string | null
           created_at?: string
           device_quota?: number
+          easypaisa_number?: string | null
+          easypaisa_title?: string | null
           id?: string
+          jazzcash_number?: string | null
+          jazzcash_title?: string | null
           license_expiry?: string | null
+          logo_url?: string | null
           name?: string
           phone?: string | null
           plan?: string
+          raast_number?: string | null
+          raast_title?: string | null
+          slug?: string | null
           status?: string
           support_phone?: string | null
           updated_at?: string
@@ -715,6 +766,15 @@ export type Database = {
         Returns: string
       }
       reject_payment: { Args: { p_id: string }; Returns: undefined }
+      tenant_brand: {
+        Args: { p_slug: string }
+        Returns: {
+          brand_color: string
+          logo_url: string
+          name: string
+          slug: string
+        }[]
+      }
     }
     Enums: {
       app_role: "super_admin" | "shop_owner" | "staff"

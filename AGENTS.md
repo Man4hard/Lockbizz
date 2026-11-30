@@ -37,3 +37,7 @@ use the editor.
 - Installment "overdue" is derived from due_date at read time, never stored. Why: no scheduled job needed.
 
 - Phone check-ins (`/api/public/device/v1/*`) verify the HMAC signature + enroll token in `src/lib/device-auth.server.ts` before any write. Why: these routes bypass site auth, so the handler is the only guard.
+- Shop owner logins are usernames mapped to `<username>@shops.lockbizz.local` (src/lib/license.ts); shops are created only by the super admin via src/lib/admin.functions.ts. Why: no email needed, one owner per shop.
+- Lock app link/checksum live in `platform_settings` (super admin only); tenant apk fields are a legacy override. Why: one lock app for every shop.
+- Shop wallet numbers live on `tenants` and reach phones via the heartbeat; customers pay outside the app and the owner records the payment and unlocks. Why: no merchant account (Model 3).
+- Shop logos are stored as small PNG data URLs on `tenants.logo_url` (public buckets are blocked). Why: served by /api/public/shop/$slug/icon for the installable app.

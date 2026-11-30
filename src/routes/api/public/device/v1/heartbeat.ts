@@ -53,7 +53,7 @@ export const Route = createFileRoute("/api/public/device/v1/heartbeat")({
 
         // Contract state: next unpaid installment.
         const [{ data: tenant }, { data: ct }] = await Promise.all([
-          supabaseAdmin.from("tenants").select("name, phone, support_phone").eq("id", tenantId).single(),
+          supabaseAdmin.from("tenants").select("name, phone, support_phone, easypaisa_title, easypaisa_number, jazzcash_title, jazzcash_number, raast_title, raast_number").eq("id", tenantId).single(),
           supabaseAdmin
             .from("contracts")
             .select("grace_days, installments(due_date, amount, paid_amount, status, seq_no)")
@@ -64,6 +64,19 @@ export const Route = createFileRoute("/api/public/device/v1/heartbeat")({
         const next = ct?.installments
           ?.filter((i) => i.status !== "paid")
           .sort((a, c) => a.seq_no - c.seq_no)[0];
+        const all = [...(ct?.installments ?? [])].sort((a, c) => a.seq_no - c.seq_no);
+        const todayPk = new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10);
+        const progress = all.map((i) => (i.status === "paid" ? "paid" : i.due_date < todayPk ? "overdue" : "pending"));
+        const firstOverdue = all.find((i) => i.status !== "paid" && i.due_date < todayPk);
+        const wallets = tenant
+          ? ([
+              ["easypaisa", "Easypaisa", tenant.easypaisa_title, tenant.easypaisa_number],
+              ["jazzcash", "JazzCash", tenant.jazzcash_title, tenant.jazzcash_number],
+              ["raast", "Raast / Bank", tenant.raast_title, tenant.raast_number],
+            ] as const)
+              .filter(([, , , n]) => !!n)
+              .map(([id, label, title, number]) => ({ id, label, title: title ?? "", number: number ?? "" }))
+          : [];
 
         // Pending commands (not expired).
         const { data: cmds } = await supabaseAdmin
@@ -94,7 +107,12 @@ export const Route = createFileRoute("/api/public/device/v1/heartbeat")({
             grace_days: ct?.grace_days ?? 2,
             shop_name: tenant?.name ?? "",
             support_phone: tenant?.support_phone ?? tenant?.phone ?? "",
+            installments_total: all.length,
+            installments_paid: progress.filter((x) => x === "paid").length,
+            progress,
+            ...(firstOverdue ? { overdue_since: firstOverdue.due_date } : {}),
           },
+          wallets,
           commands: (cmds ?? []).map((c) => ({
             id: c.id,
             type: c.type,

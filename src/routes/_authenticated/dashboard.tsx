@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { CalendarClock, CreditCard, KeyRound, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, Stat, StatusBadge } from "@/components/brand";
@@ -60,6 +60,19 @@ function Dashboard() {
           </Button>
         }
       />
+
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:hidden">
+        {([
+          ["/installments", "Today's dues", CalendarClock],
+          ["/customers", "Record payment", CreditCard],
+          ["/devices", "Lock / Unlock code", KeyRound],
+          ["/customers/new", t("newSale"), Plus],
+        ] as const).map(([to, label, Icon]) => (
+          <Button key={to} asChild variant="outline" className="h-20 flex-col gap-1.5 text-sm font-semibold">
+            <Link to={to}><Icon className="size-6" />{label}</Link>
+          </Button>
+        ))}
+      </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <Stat label={t("dueToday")} value={isLoading ? "…" : dueToday.length} hint={money(sumLeft(dueToday))} />

@@ -14,9 +14,9 @@ export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
       { title: "Settings — Lockbizz" },
-      { name: "description", content: "Shop details, support number and Android app download for enrollment QR codes." },
+      { name: "description", content: "Shop details, support number and payment accounts shown on locked phones." },
       { property: "og:title", content: "Settings — Lockbizz" },
-      { property: "og:description", content: "Shop details, support number and Android app download for enrollment QR codes." },
+      { property: "og:description", content: "Shop details, support number and payment accounts shown on locked phones." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -31,11 +31,14 @@ function SettingsPage() {
     queryKey: ["tenant-full"],
     queryFn: async () => (await supabase.from("tenants").select("*").single()).data,
   });
-  const [f, setF] = useState({ name: "", phone: "", support_phone: "", apk_url: "", apk_checksum: "" });
+  const EMPTY = { name: "", phone: "", support_phone: "", easypaisa_title: "", easypaisa_number: "", jazzcash_title: "", jazzcash_number: "", raast_title: "", raast_number: "" };
+  const [f, setF] = useState(EMPTY);
   useEffect(() => {
     if (tenant) setF({
       name: tenant.name ?? "", phone: tenant.phone ?? "", support_phone: tenant.support_phone ?? "",
-      apk_url: tenant.apk_url ?? "", apk_checksum: tenant.apk_checksum ?? "",
+      easypaisa_title: tenant.easypaisa_title ?? "", easypaisa_number: tenant.easypaisa_number ?? "",
+      jazzcash_title: tenant.jazzcash_title ?? "", jazzcash_number: tenant.jazzcash_number ?? "",
+      raast_title: tenant.raast_title ?? "", raast_number: tenant.raast_number ?? "",
     });
   }, [tenant]);
   const s = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
@@ -44,7 +47,9 @@ function SettingsPage() {
     mutationFn: async () => {
       const { error } = await supabase.from("tenants").update({
         name: f.name, phone: f.phone || null, support_phone: f.support_phone || null,
-        apk_url: f.apk_url || null, apk_checksum: f.apk_checksum || null,
+        easypaisa_title: f.easypaisa_title || null, easypaisa_number: f.easypaisa_number || null,
+        jazzcash_title: f.jazzcash_title || null, jazzcash_number: f.jazzcash_number || null,
+        raast_title: f.raast_title || null, raast_number: f.raast_number || null,
       }).eq("id", tenant!.id);
       if (error) throw error;
     },
@@ -66,13 +71,20 @@ function SettingsPage() {
         </div>
 
         <div className="lb-card space-y-4 p-5">
-          <h2 className="font-display text-lg font-bold">Android app for enrollment</h2>
+          <h2 className="font-display text-lg font-bold">Payment accounts</h2>
           <p className="text-sm text-muted-foreground">
-            Build the Lockbizz app in Android Studio, host the signed APK on any HTTPS link, and paste the link and the
-            signing-certificate checksum here. They go into every enrollment QR.
+            Customers see these on their locked phone under "Pay now". After paying, they call you and you unlock the phone.
           </p>
-          <div className="space-y-1.5"><Label>APK download link (https)</Label><Input value={f.apk_url} onChange={s("apk_url")} placeholder="https://…/lockbizz.apk" /></div>
-          <div className="space-y-1.5"><Label>Signature checksum (base64url SHA-256)</Label><Input value={f.apk_checksum} onChange={s("apk_checksum")} /></div>
+          {([
+            ["easypaisa", "Easypaisa"],
+            ["jazzcash", "JazzCash"],
+            ["raast", "Raast / Bank"],
+          ] as const).map(([k, label]) => (
+            <div key={k} className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5"><Label htmlFor={`${k}-title`}>{label} account title</Label><Input id={`${k}-title`} value={f[`${k}_title`]} onChange={s(`${k}_title`)} placeholder="e.g. Raza Mobile Zone" /></div>
+              <div className="space-y-1.5"><Label htmlFor={`${k}-number`}>{label} account number</Label><Input id={`${k}-number`} inputMode="numeric" value={f[`${k}_number`]} onChange={s(`${k}_number`)} placeholder={k === "raast" ? "IBAN or Raast ID" : "03xx xxxxxxx"} /></div>
+            </div>
+          ))}
         </div>
 
         <Button className="w-fit" onClick={() => save.mutate()} disabled={save.isPending || !tenant}>Save settings</Button>

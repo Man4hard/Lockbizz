@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n";
+import { loginEmail } from "@/lib/license";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -36,7 +37,7 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "in") {
-        const { error } = await supabase.auth.signInWithPassword({ email: f.email, password: f.password });
+        const { error } = await supabase.auth.signInWithPassword({ email: loginEmail(f.email), password: f.password });
         if (error) throw error;
         nav({ to: "/dashboard" });
       } else {
@@ -108,7 +109,11 @@ function AuthPage() {
                   <Field label="Phone"><Input type="tel" value={f.phone} onChange={set("phone")} /></Field>
                 </>
               )}
-              <Field label="Email"><Input type="email" required value={f.email} onChange={set("email")} /></Field>
+              {mode === "in" ? (
+                <Field label="Username or email"><Input autoCapitalize="none" autoComplete="username" required value={f.email} onChange={set("email")} /></Field>
+              ) : (
+                <Field label="Email"><Input type="email" required value={f.email} onChange={set("email")} /></Field>
+              )}
               <Field label="Password"><Input type="password" required minLength={8} value={f.password} onChange={set("password")} /></Field>
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy ? "Please wait…" : mode === "in" ? t("signIn") : t("signUp")}
