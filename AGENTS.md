@@ -41,3 +41,4 @@ use the editor.
 - Lock app link/checksum live in `platform_settings` (super admin only); tenant apk fields are a legacy override. Why: one lock app for every shop.
 - Shop wallet numbers live on `tenants` and reach phones via the heartbeat; customers pay outside the app and the owner records the payment and unlocks. Why: no merchant account (Model 3).
 - Shop logos are stored as small PNG data URLs on `tenants.logo_url` (public buckets are blocked). Why: served by /api/public/shop/$slug/icon for the installable app.
+- Shop billing is per phone enrolled per calendar month in Pakistan time (src/lib/billing.ts); paid bills snapshot phones/rate in shop_bills (server-only, no RLS policies). Why: the bill must not change after payment.

@@ -45,6 +45,7 @@ const TONES: Record<string, string> = {
   partial: "bg-warning/25 text-warning-foreground",
   pending: "bg-muted text-muted-foreground",
   sent: "bg-warning/25 text-warning-foreground",
+  released: "bg-primary/15 text-primary",
 };
 
 export function StatusBadge({ status }: { status: string }) {
@@ -107,7 +108,7 @@ export function EnrollQrDialog({ deviceId, open, onOpenChange }: { deviceId: str
 type Dev = { id: string; lock_state: string; enrollment_status: string };
 
 /** Lock / unlock / locate / message / release + offline code generator for one device. */
-export function DeviceControls({ device, customerName }: { device: Dev; customerName?: string | undefined }) {
+export function DeviceControls({ device, customerName, customerPhone }: { device: Dev; customerName?: string | undefined; customerPhone?: string | null | undefined }) {
   const qc = useQueryClient();
   const [confirm, setConfirm] = useState<null | "lock" | "release">(null);
   const [codeOpen, setCodeOpen] = useState(false);
@@ -125,6 +126,27 @@ export function DeviceControls({ device, customerName }: { device: Dev; customer
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const markReleased = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("devices").update({ lock_state: "released", enrollment_status: "released" }).eq("id", device.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Phone marked as released");
+      qc.invalidateQueries({ queryKey: ["devices"] });
+      qc.invalidateQueries({ queryKey: ["customer"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (device.lock_state === "released") {
+    return (
+      <div className="rounded-lg bg-primary/10 p-3 text-sm text-primary">
+        <ShieldOff className="mr-1 inline size-4" /> This phone is released. All restrictions are removed and the customer can uninstall the app.
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -134,7 +156,7 @@ export function DeviceControls({ device, customerName }: { device: Dev; customer
         <Button size="sm" variant="outline" onClick={() => send.mutate("show_message")}><MessageSquare /> Remind</Button>
         <Button size="sm" variant="secondary" onClick={() => setCodeOpen(true)}><KeyRound /> Offline code</Button>
         <Button size="sm" variant="secondary" onClick={() => setQrOpen(true)}><QrCode /> Enrollment QR</Button>
-        <Button size="sm" variant="ghost" onClick={() => setConfirm("release")}><ShieldOff /> Release</Button>
+        <Button size="sm" variant="outline" className="border-primary text-primary" onClick={() => setConfirm("release")}><ShieldOff /> Release device</Button>
       </div>
 
       <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
@@ -144,7 +166,7 @@ export function DeviceControls({ device, customerName }: { device: Dev; customer
             <AlertDialogDescription>
               {confirm === "lock"
                 ? `${customerName ?? "The customer"} will see the lock screen. Calls and emergency dialer keep working.`
-                : "All restrictions are removed and the phone becomes fully free. Do this only after the final installment is paid."}
+                : "All restrictions are removed and the phone becomes fully free. Do this only after the final installment is paid. The phone is released at its next check-in; if it is offline, use Offline code → Release instead."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -154,13 +176,19 @@ export function DeviceControls({ device, customerName }: { device: Dev; customer
         </AlertDialogContent>
       </AlertDialog>
 
-      <CodeDialog deviceId={device.id} open={codeOpen} onOpenChange={setCodeOpen} />
+      <CodeDialog onReleased={() => markReleased.mutate()} deviceId={device.id} customerName={customerName} customerPhone={customerPhone} open={codeOpen} onOpenChange={setCodeOpen} />
       <EnrollQrDialog deviceId={device.id} open={qrOpen} onOpenChange={setQrOpen} />
     </>
   );
 }
 
-function CodeDialog({ deviceId, open, onOpenChange }: { deviceId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function waNumber(phone: string): string {
+  const d = phone.replace(/\D/g, "");
+  if (d.startsWith("0")) return "92" + d.slice(1);
+  return d;
+}
+
+function CodeDialog({ onReleased, deviceId, customerName, customerPhone, open, onOpenChange }: { onReleased: () => void; deviceId: string; customerName?: string | undefined; customerPhone?: string | null | undefined; open: boolean; onOpenChange: (o: boolean) => void }) {
   const [action, setAction] = useState<"unlock" | "extend" | "release">("unlock");
   const [hours, setHours] = useState("24");
   const gen = useMutation({
@@ -204,6 +232,22 @@ function CodeDialog({ deviceId, open, onOpenChange }: { deviceId: string; open: 
               <Button size="sm" variant="secondary" className="mt-3" onClick={() => { navigator.clipboard.writeText(gen.data!.code); toast.success("Copied"); }}>
                 <Copy /> Copy
               </Button>
+              {customerPhone ? (
+                <Button size="sm" className="mt-3 ml-2 bg-[#25D366] text-white hover:bg-[#1ebe5a]" asChild>
+                  <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={`https://wa.me/${waNumber(customerPhone)}?text=${encodeURIComponent(`Assalam o Alaikum${customerName ? " " + customerName : ""}, your Lockbizz unlock code is: ${gen.data.code}\nType it on the lock screen. Valid until ${fmtDateTime(gen.data.expiresAt)}.\nآپ کا ان لاک کوڈ: ${gen.data.code}`)}`}
+                  >
+                    <MessageSquare /> WhatsApp
+                  </a>
+                </Button>
+              ) : null}
+              {action === "release" && (
+                <Button size="sm" variant="outline" className="mt-3 w-full bg-transparent text-sidebar-foreground" onClick={() => { onReleased(); onOpenChange(false); }}>
+                  <ShieldOff /> Customer entered the code — mark as released
+                </Button>
+              )}
             </div>
           ) : (
             <Button className="w-full" onClick={() => gen.mutate()} disabled={gen.isPending}>

@@ -531,18 +531,24 @@ export type Database = {
         Row: {
           apk_checksum: string | null
           apk_url: string | null
+          billing_payment_info: string | null
+          billing_rate: number
           id: boolean
           updated_at: string
         }
         Insert: {
           apk_checksum?: string | null
           apk_url?: string | null
+          billing_payment_info?: string | null
+          billing_rate?: number
           id?: boolean
           updated_at?: string
         }
         Update: {
           apk_checksum?: string | null
           apk_url?: string | null
+          billing_payment_info?: string | null
+          billing_rate?: number
           id?: boolean
           updated_at?: string
         }
@@ -576,6 +582,53 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "profiles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_bills: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          month: string
+          paid_at: string | null
+          phones: number
+          rate: number
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          month: string
+          paid_at?: string | null
+          phones?: number
+          rate?: number
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          month?: string
+          paid_at?: string | null
+          phones?: number
+          rate?: number
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_bills_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"

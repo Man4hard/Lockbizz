@@ -165,7 +165,7 @@ function CustomerPage() {
                   ) : "—"}
                 </dd>
               </dl>
-              <DeviceControls device={device} customerName={c.name} />
+              <DeviceControls device={device} customerName={c.name} customerPhone={c.phone} />
             </div>
           ) : (
             <EmptyState>No phone enrolled.</EmptyState>

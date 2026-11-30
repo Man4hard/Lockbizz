@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
-  BarChart3, CalendarClock, CreditCard, Languages, LayoutDashboard, Lock, LogOut, Menu, Settings, Smartphone, BookOpen, Users, Crown,
+  BarChart3, CalendarClock, CreditCard, Languages, LayoutDashboard, Lock, LogOut, Menu, Settings, Smartphone, Users, Crown, Receipt,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,7 +31,6 @@ const NAV = [
   { to: "/payments", key: "payments", icon: CreditCard },
   { to: "/devices", key: "devices", icon: Smartphone },
   { to: "/reports", key: "reports", icon: BarChart3 },
-  { to: "/enroll-guide", key: "enrollGuide", icon: BookOpen },
   { to: "/settings", key: "settings", icon: Settings },
 ] as const;
 
@@ -56,6 +55,15 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         <p className="truncate text-sm font-semibold">{tenant?.name ?? "…"}</p>
       </div>
       <nav className="flex-1 space-y-1">
+        <Link
+          to="/customers/new"
+          onClick={onNavigate}
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium opacity-80 transition hover:bg-sidebar-accent hover:opacity-100"
+          activeProps={{ className: "bg-sidebar-accent !opacity-100 text-sidebar-primary" }}
+        >
+          <Smartphone className="size-4" />
+          {lang === "ur" ? "ڈیوائس شامل کریں" : "Add a Device"}
+        </Link>
         {NAV.map((n) => (
           <Link
             key={n.to}
@@ -76,6 +84,16 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
             activeProps={{ className: "bg-sidebar-accent !opacity-100 text-sidebar-primary" }}
           >
             <Crown className="size-4" /> Super Admin
+          </Link>
+        )}
+        {admin?.isSuperAdmin && (
+          <Link
+            to="/admin/billing"
+            onClick={onNavigate}
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium opacity-80 transition hover:bg-sidebar-accent hover:opacity-100"
+            activeProps={{ className: "bg-sidebar-accent !opacity-100 text-sidebar-primary" }}
+          >
+            <Receipt className="size-4" /> Monthly Billing
           </Link>
         )}
       </nav>

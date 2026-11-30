@@ -28,7 +28,7 @@ function Devices() {
   const { data, isLoading } = useQuery({
     queryKey: ["devices"],
     queryFn: async () =>
-      (await supabase.from("devices").select("*, customers(id, name)").is("deleted_at", null).order("lock_state").order("created_at", { ascending: false })).data ?? [],
+      (await supabase.from("devices").select("*, customers(id, name, phone)").is("deleted_at", null).order("lock_state").order("created_at", { ascending: false })).data ?? [],
   });
   const pendingCount = data?.filter((d) => !setupProgress(d.setup_steps).complete).length ?? 0;
   const shown = onlyPending ? data?.filter((d) => !setupProgress(d.setup_steps).complete) : data;
@@ -66,7 +66,7 @@ function Devices() {
                 </div>
               </div>
               <SetupChecklist deviceId={d.id} steps={d.setup_steps} />
-              <DeviceControls device={d} customerName={d.customers?.name} />
+              <DeviceControls device={d} customerName={d.customers?.name} customerPhone={d.customers?.phone} />
             </div>
           ))}
         </div>

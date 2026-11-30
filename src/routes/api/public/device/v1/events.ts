@@ -36,8 +36,13 @@ export const Route = createFileRoute("/api/public/device/v1/events")({
                 .update({ status: st, acked_at: new Date().toISOString() })
                 .eq("id", id)
                 .eq("device_id", deviceId);
+              if (st === "acked") {
+                const { data: cmd } = await supabaseAdmin.from("device_commands").select("type").eq("id", id).eq("device_id", deviceId).maybeSingle();
+                if (cmd?.type === "release") await markReleased(supabaseAdmin, deviceId);
+              }
             }
           }
+          if (type === "unlock" && rest["reason"] === "released") await markReleased(supabaseAdmin, deviceId);
           rows.push({ device_id: deviceId, tenant_id: tenantId, type, payload_json: rest });
         }
         if (rows.length) {
@@ -49,3 +54,8 @@ export const Route = createFileRoute("/api/public/device/v1/events")({
     },
   },
 });
+
+// Phone confirmed it removed all restrictions: show it as released on the dashboard.
+async function markReleased(db: { from: (t: "devices") => any }, deviceId: string) {
+  await db.from("devices").update({ lock_state: "released", enrollment_status: "released" }).eq("id", deviceId);
+}

@@ -129,3 +129,65 @@ export const savePlatformSettings = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+const monthStr = z.string().regex(/^\d{4}-\d{2}$/);
+
+export const getBilling = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ month: monthStr }))
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { monthRangePk, billAmount } = await import("./billing");
+    const { start, end } = monthRangePk(data.month);
+    const monthDate = `${data.month}-01`;
+    const [{ data: shops }, { data: devs }, { data: bills }, { data: settings }] = await Promise.all([
+      supabaseAdmin.from("tenants").select("id, name, slug, phone, support_phone").order("name"),
+      supabaseAdmin.from("devices").select("tenant_id").gte("created_at", start).lt("created_at", end),
+      supabaseAdmin.from("shop_bills").select("tenant_id, phones, rate, amount, status, paid_at").eq("month", monthDate),
+      supabaseAdmin.from("platform_settings").select("billing_rate, billing_payment_info").maybeSingle(),
+    ]);
+    const rate = Number(settings?.billing_rate ?? 200);
+    const count: Record<string, number> = {};
+    for (const d of devs ?? []) count[d.tenant_id] = (count[d.tenant_id] ?? 0) + 1;
+    const rows = (shops ?? []).map((s) => {
+      const bill = (bills ?? []).find((b) => b.tenant_id === s.id);
+      const phones = bill?.status === "paid" ? bill.phones : count[s.id] ?? 0;
+      const r = bill?.status === "paid" ? Number(bill.rate) : rate;
+      return { id: s.id, name: s.name, slug: s.slug, phone: s.phone ?? s.support_phone ?? "", phones, rate: r, amount: billAmount(phones, r), status: bill?.status === "paid" ? "paid" : "pending", paid_at: bill?.paid_at ?? null };
+    });
+    return { rows, rate, paymentInfo: settings?.billing_payment_info ?? "" };
+  });
+
+export const setBillStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ tenantId: z.string().uuid(), month: monthStr, paid: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { monthRangePk, billAmount } = await import("./billing");
+    const { start, end } = monthRangePk(data.month);
+    const [{ count }, { data: settings }] = await Promise.all([
+      supabaseAdmin.from("devices").select("id", { count: "exact", head: true }).eq("tenant_id", data.tenantId).gte("created_at", start).lt("created_at", end),
+      supabaseAdmin.from("platform_settings").select("billing_rate").maybeSingle(),
+    ]);
+    const rate = Number(settings?.billing_rate ?? 200);
+    const phones = count ?? 0;
+    const { error } = await supabaseAdmin.from("shop_bills").upsert({
+      tenant_id: data.tenantId, month: `${data.month}-01`, phones, rate, amount: billAmount(phones, rate),
+      status: data.paid ? "paid" : "pending", paid_at: data.paid ? new Date().toISOString() : null, updated_at: new Date().toISOString(),
+    }, { onConflict: "tenant_id,month" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const saveBillingSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ rate: z.number().min(0).max(100000), paymentInfo: z.string().max(500) }))
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("platform_settings").update({ billing_rate: data.rate, billing_payment_info: data.paymentInfo.trim() || null, updated_at: new Date().toISOString() }).eq("id", true);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

@@ -43,6 +43,27 @@
       "when": 1796039790915,
       "tag": "0005_lock_platform_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796041803579,
+      "tag": "0006_remove_trial_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796051917001,
+      "tag": "0007_shop_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796051934026,
+      "tag": "0008_billing_rate_200",
+      "breakpoints": true
     }
   ]
 }

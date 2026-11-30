@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, CreditCard, KeyRound, Plus } from "lucide-react";
+import { CalendarClock, CreditCard, KeyRound, Plus, Smartphone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, Stat, StatusBadge } from "@/components/brand";
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function Dashboard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const today = todayStr();
   const monthStart = today.slice(0, 8) + "01";
 
@@ -55,9 +55,14 @@ function Dashboard() {
         title={t("dashboard")}
         subtitle={new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
         actions={
-          <Button asChild>
-            <Link to="/customers/new"><Plus /> {t("newSale")}</Link>
-          </Button>
+          <>
+            <Button asChild>
+              <Link to="/customers/new"><Smartphone /> {lang === "ur" ? "ڈیوائس شامل کریں" : "Add a Device"}</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/customers/new"><Plus /> {t("newSale")}</Link>
+            </Button>
+          </>
         }
       />
 
