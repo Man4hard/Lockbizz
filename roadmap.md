@@ -6,3 +6,4 @@
 - [x] Username login + forced password change; branded /s/<shop> sign-in + installable app
 - [x] Mobile quick actions + Enroll phone QR full screen
 - [x] Tests: suspended shop cannot enroll, quota, renewal adds one year
+- [x] One free test phone per shop (not billed, test only, finish = release)

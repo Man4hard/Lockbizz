@@ -20,6 +20,7 @@ export const Route = createFileRoute("/s/$slug")({
       { name: "twitter:card", content: "summary" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
     ],
     links: [
       { rel: "manifest", href: `/api/public/shop/${params.slug}/manifest` },
@@ -69,7 +70,7 @@ function ShopSignIn() {
             <div className="space-y-1.5"><Label htmlFor="u">Username</Label><Input id="u" autoCapitalize="none" autoComplete="username" required value={u} onChange={(e) => setU(e.target.value)} /></div>
             <div className="space-y-1.5"><Label htmlFor="pw">Password</Label><Input id="pw" type="password" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} /></div>
             <Button type="submit" className="w-full" disabled={busy} style={color ? { backgroundColor: color } : undefined}>{busy ? "Please wait…" : "Sign in"}</Button>
-            <p className="text-center text-xs text-muted-foreground">Tip: use "Add to Home screen" in your browser menu to install this app.</p>
+            <p className="text-center text-xs text-muted-foreground">To open it like a real app without the browser bar: Chrome menu ⋮ → "Install app" / "Add to Home screen" (iPhone: Safari Share → "Add to Home Screen"), then open it from the new icon.</p>
           </>
         )}
       </form>

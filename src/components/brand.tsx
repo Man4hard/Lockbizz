@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import { Copy, Lock, MapPin, MessageSquare, Unlock, KeyRound, ShieldOff, QrCode } from "lucide-react";
+import { Copy, Lock, MapPin, MessageSquare, Unlock, KeyRound, ShieldOff, QrCode, FlaskConical } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { generateUnlockCode, getEnrollPayload } from "@/lib/devices.functions";
 import { fmtDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { TestPhoneDialog, useTestDeviceId } from "@/components/TestPhoneDialog";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
@@ -113,6 +114,9 @@ export function DeviceControls({ device, customerName, customerPhone }: { device
   const [confirm, setConfirm] = useState<null | "lock" | "release">(null);
   const [codeOpen, setCodeOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [testOpen, setTestOpen] = useState(false);
+  const { data: testId } = useTestDeviceId();
+  const isTest = !!testId && testId === device.id;
 
   const send = useMutation({
     mutationFn: async (type: string) => {
@@ -149,6 +153,12 @@ export function DeviceControls({ device, customerName, customerPhone }: { device
 
   return (
     <>
+      {isTest && (
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-warning/20 p-3 text-sm">
+          <span className="min-w-0 flex-1">Free test phone, not billed. Only for checking the software, not for a sale.</span>
+          <Button size="sm" onClick={() => setTestOpen(true)}><FlaskConical /> Test phone</Button>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="destructive" onClick={() => setConfirm("lock")}><Lock /> Lock</Button>
         <Button size="sm" variant="outline" onClick={() => send.mutate("unlock")}><Unlock /> Unlock</Button>
@@ -178,6 +188,7 @@ export function DeviceControls({ device, customerName, customerPhone }: { device
 
       <CodeDialog onReleased={() => markReleased.mutate()} deviceId={device.id} customerName={customerName} customerPhone={customerPhone} open={codeOpen} onOpenChange={setCodeOpen} />
       <EnrollQrDialog deviceId={device.id} open={qrOpen} onOpenChange={setQrOpen} />
+      {isTest && <TestPhoneDialog deviceId={device.id} showQr open={testOpen} onOpenChange={setTestOpen} />}
     </>
   );
 }

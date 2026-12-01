@@ -19,9 +19,13 @@ export const Route = createFileRoute("/api/public/shop/$slug/manifest")({
             display: "standalone",
             background_color: color,
             theme_color: color,
-            icons: t.logo_url
-              ? [{ src: `/api/public/shop/${t.slug}/icon`, sizes: "192x192", type: "image/png", purpose: "any" }]
-              : [{ src: "/favicon.ico", sizes: "48x48", type: "image/x-icon" }],
+            id: `/s/${t.slug}`,
+            orientation: "portrait",
+            icons: [
+              ...(t.logo_url ? [{ src: `/api/public/shop/${t.slug}/icon`, sizes: "192x192", type: "image/png", purpose: "any" }] : []),
+              { src: `/api/public/shop/${t.slug}/icon-svg`, sizes: "any", type: "image/svg+xml", purpose: "any" },
+              { src: `/api/public/shop/${t.slug}/icon-svg`, sizes: "512x512", type: "image/svg+xml", purpose: "maskable" },
+            ],
           },
           { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=300" } },
         );

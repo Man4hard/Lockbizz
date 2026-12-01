@@ -30,3 +30,11 @@ export function invoiceText(p: { shop: string; month: string; phones: number; ra
   lines.push("", `اس مہینے ${p.phones} فون رجسٹر ہوئے۔ کل رقم: Rs. ${total.toLocaleString("en-PK")}`);
   return lines.join("\n");
 }
+
+/** Phones billed per shop: every phone added in the month except the shop's one free test phone. */
+export function billablePhonesByShop(devices: { id: string; tenant_id: string }[], testDeviceIds: Iterable<string | null | undefined>): Record<string, number> {
+  const free = new Set([...testDeviceIds].filter(Boolean));
+  const count: Record<string, number> = {};
+  for (const d of devices) if (!free.has(d.id)) count[d.tenant_id] = (count[d.tenant_id] ?? 0) + 1;
+  return count;
+}

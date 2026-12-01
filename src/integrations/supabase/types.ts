@@ -25,6 +25,7 @@ export type Database = {
           tenant_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -65,6 +66,7 @@ export type Database = {
           total_price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -141,6 +143,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           agreement_url?: string | null
@@ -192,19 +195,20 @@ export type Database = {
           device_id: string
           expires_at: string
           id: string
-          payload_json: Json
+          payload_json: NonNullable<Json>
           sent_at: string | null
           status: string
           tenant_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           acked_at?: string | null
           created_at?: string
           device_id: string
           expires_at?: string
           id?: string
-          payload_json?: Json
+          payload_json?: NonNullable<Json>
           sent_at?: string | null
           status?: string
           tenant_id?: string
@@ -216,7 +220,7 @@ export type Database = {
           device_id?: string
           expires_at?: string
           id?: string
-          payload_json?: Json
+          payload_json?: NonNullable<Json>
           sent_at?: string | null
           status?: string
           tenant_id?: string
@@ -244,15 +248,16 @@ export type Database = {
           created_at: string
           device_id: string
           id: string
-          payload_json: Json
+          payload_json: NonNullable<Json>
           tenant_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id: string
           id?: string
-          payload_json?: Json
+          payload_json?: NonNullable<Json>
           tenant_id: string
           type: string
         }
@@ -260,7 +265,7 @@ export type Database = {
           created_at?: string
           device_id?: string
           id?: string
-          payload_json?: Json
+          payload_json?: NonNullable<Json>
           tenant_id?: string
           type?: string
         }
@@ -288,6 +293,7 @@ export type Database = {
           enroll_token: string
           secret_hex: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id: string
@@ -329,11 +335,12 @@ export type Database = {
           last_seen_at: string | null
           lock_state: string
           model: string | null
-          setup_steps: Json
+          setup_steps: NonNullable<Json>
           sim_serial: string | null
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           android_version?: string | null
           app_version?: string | null
@@ -352,7 +359,7 @@ export type Database = {
           last_seen_at?: string | null
           lock_state?: string
           model?: string | null
-          setup_steps?: Json
+          setup_steps?: NonNullable<Json>
           sim_serial?: string | null
           tenant_id?: string
           updated_at?: string
@@ -375,7 +382,7 @@ export type Database = {
           last_seen_at?: string | null
           lock_state?: string
           model?: string | null
-          setup_steps?: Json
+          setup_steps?: NonNullable<Json>
           sim_serial?: string | null
           tenant_id?: string
           updated_at?: string
@@ -411,6 +418,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           contract_id: string
@@ -471,6 +479,7 @@ export type Database = {
           submitted_by: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           approved_at?: string | null
@@ -536,6 +545,7 @@ export type Database = {
           id: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           apk_checksum?: string | null
           apk_url?: string | null
@@ -563,6 +573,7 @@ export type Database = {
           phone: string | null
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -602,6 +613,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -658,8 +670,10 @@ export type Database = {
           slug: string | null
           status: string
           support_phone: string | null
+          test_device_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           apk_checksum?: string | null
           apk_url?: string | null
@@ -681,6 +695,7 @@ export type Database = {
           slug?: string | null
           status?: string
           support_phone?: string | null
+          test_device_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -704,6 +719,7 @@ export type Database = {
           slug?: string | null
           status?: string
           support_phone?: string | null
+          test_device_id?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -721,6 +737,7 @@ export type Database = {
           tenant_id: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           action?: string
           code_hash: string
@@ -768,6 +785,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -800,7 +818,7 @@ export type Database = {
         }
         Returns: string
       }
-      current_tenant_id: { Args: never; Returns: string }
+      current_tenant_id: { Args: Record<PropertyKey, never>; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

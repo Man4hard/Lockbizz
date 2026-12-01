@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { useState } from "react";
 import { SetupChecklist } from "@/components/SetupChecklist";
 import { setupProgress } from "@/lib/setup-steps";
+import { TestSoftwareButton } from "@/components/TestPhoneDialog";
 
 export const Route = createFileRoute("/_authenticated/devices")({
   head: () => ({
@@ -37,6 +38,7 @@ function Devices() {
       <PageHeader title={t("devices")} subtitle="Lock, unlock or generate an offline code for any phone." />
       <Link to="/enroll-guide" className="mb-4 inline-block text-sm text-primary hover:underline">{t("enrollGuide")} →</Link>
       <div className="mb-4 flex flex-wrap gap-2">
+        <TestSoftwareButton label={lang === "ur" ? "سافٹ ویئر ٹیسٹ کریں" : "Test the software"} />
         <button onClick={() => setOnlyPending(false)} className={`rounded-full border px-3 py-1 text-sm ${!onlyPending ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
           {lang === "ur" ? "تمام" : "All"} ({data?.length ?? 0})
         </button>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, Stat, StatusBadge } from "@/components/brand";
 import { fmtDate, money, todayStr } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { TestSoftwareButton } from "@/components/TestPhoneDialog";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -59,6 +60,7 @@ function Dashboard() {
             <Button asChild>
               <Link to="/customers/new"><Smartphone /> {lang === "ur" ? "ڈیوائس شامل کریں" : "Add a Device"}</Link>
             </Button>
+            <TestSoftwareButton label={lang === "ur" ? "سافٹ ویئر ٹیسٹ کریں" : "Test the software"} />
           </>
         }
       />

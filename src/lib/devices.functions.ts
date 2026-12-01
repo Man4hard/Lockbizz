@@ -143,3 +143,34 @@ export const generateUnlockCode = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { code, expiresAt: new Date(expiryHour * 3_600_000).toISOString() };
   });
+
+/** Adds the shop's one free test phone (no customer, never billed). */
+export const createTestDevice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase } = context;
+    const { data: tenant } = await supabase.from("tenants").select("id, status, test_device_id").single();
+    if (!tenant || tenant.status !== "active") throw new Error("Shop account is not active");
+    if (tenant.test_device_id) throw new Error("Your shop has already used its free test phone.");
+    const { data: dev, error } = await supabase
+      .from("devices")
+      .insert({ model: "Test phone", brand: "Lockbizz" })
+      .select("id")
+      .single();
+    if (error || !dev) throw new Error(error?.message ?? "Could not create test phone");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: e1 } = await supabaseAdmin
+      .from("tenants")
+      .update({ test_device_id: dev.id })
+      .eq("id", tenant.id)
+      .is("test_device_id", null);
+    if (e1) {
+      await supabaseAdmin.from("devices").delete().eq("id", dev.id);
+      throw new Error(e1.message);
+    }
+    const { error: e2 } = await supabaseAdmin
+      .from("device_secrets")
+      .insert({ device_id: dev.id, secret_hex: rand(32), enroll_token: rand(24) });
+    if (e2) throw new Error(e2.message);
+    return { deviceId: dev.id };
+  });

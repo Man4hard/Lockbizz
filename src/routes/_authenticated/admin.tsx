@@ -74,7 +74,7 @@ function AdminPage() {
                   {s.logo_url ? <img src={s.logo_url} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <span className="size-10 shrink-0 rounded-lg bg-muted" />}
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{s.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{s.slug ? `@${s.slug}` : "no username"} · {s.plan} · {s.devices_used}/{s.device_quota} phones · valid until {fmtDate(s.license_expiry)}</p>
+                    <p className="truncate text-xs text-muted-foreground">{s.slug ? `@${s.slug}` : "no username"} · {s.plan} · {s.devices_used}/{s.device_quota} phones{s.test_device_id ? " (incl. 1 free test)" : ""} · valid until {fmtDate(s.license_expiry)}</p>
                   </div>
                 </div>
                 <StatusBadge status={s.status} />

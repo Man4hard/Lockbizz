@@ -76,7 +76,7 @@ function BillingPage() {
                   </div>
                   <StatusBadge status={r.status} />
                 </div>
-                <p>{r.phones} phones × {rs(r.rate)} = <span className="font-bold">{rs(r.amount)}</span></p>
+                <p>{r.phones} phones × {rs(r.rate)} = <span className="font-bold">{rs(r.amount)}</span>{r.hasTestPhone && <span className="text-xs text-muted-foreground"> · 1 free test phone (not billed)</span>}</p>
                 <div className="flex flex-wrap gap-2">
                   {r.status === "paid"
                     ? <Button size="sm" variant="outline" onClick={() => mark.mutate({ tenantId: r.id, paid: false })}>Mark as pending</Button>
