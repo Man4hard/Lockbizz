@@ -9,11 +9,16 @@ describe("license rules", () => {
     expect(renewOneYear("2026-01-01", "2026-11-30")).toBe("2027-11-30");
   });
   it("suspended shop cannot enroll", () => {
-    expect(enrollBlockReason({ status: "suspended", license_expiry: "2030-01-01", device_quota: 10 }, 0, "2026-11-30")).toMatch(/not active/);
+    expect(enrollBlockReason({ status: "suspended", license_expiry: "2030-01-01", prepaid_remaining: 10 }, "2026-11-30")).toMatch(/not active/);
   });
-  it("quota is enforced", () => {
-    expect(enrollBlockReason({ status: "active", license_expiry: "2030-01-01", device_quota: 2 }, 2, "2026-11-30")).toMatch(/quota/);
-    expect(enrollBlockReason({ status: "active", license_expiry: "2030-01-01", device_quota: 2 }, 1, "2026-11-30")).toBeNull();
+  it("zero prepaid slots blocks a new sale phone", () => {
+    expect(enrollBlockReason({ status: "active", license_expiry: "2030-01-01", prepaid_remaining: 0 }, "2026-12-02")).toMatch(/allowance exhausted/);
+  });
+  it("a paid slot allows a new sale phone", () => {
+    expect(enrollBlockReason({ status: "active", license_expiry: "2030-01-01", prepaid_remaining: 1 }, "2026-12-02")).toBeNull();
+  });
+  it("paid slots do not override an expired annual license", () => {
+    expect(enrollBlockReason({ status: "active", license_expiry: "2026-12-01", prepaid_remaining: 10 }, "2026-12-02")).toMatch(/License expired/);
   });
   it("username maps to internal login address", () => {
     expect(loginEmail("AliMobiles")).toBe("alimobiles@shops.lockbizz.local");

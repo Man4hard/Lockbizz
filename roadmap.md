@@ -2,8 +2,11 @@
 - [x] Payment accounts in Settings (Easypaisa / JazzCash / Raast)
 - [x] Heartbeat sends wallets + installment progress to phones
 - [x] New lock screen in Android app (navy + gold, Pay Now shows wallets)
-- [x] Super Admin panel: shops list, new shop, renew 1 year, limit, suspend, reset password, lock app link/checksum
-- [x] Username login + forced password change; branded /s/<shop> sign-in + installable app
-- [x] Mobile quick actions + Enroll phone QR full screen
-- [x] Tests: suspended shop cannot enroll, quota, renewal adds one year
-- [x] One free test phone per shop (not billed, test only, finish = release)
+- [x] Super Admin shop management and branded owner apps
+- [x] Username login + forced password change
+- [x] One free test-only phone per shop
+- [x] Prepaid allowances with payment-confirmed top-ups and permanent consumption
+- [x] Replace monthly billing with prepaid management and top-up history
+- [x] Show remaining allowance on shop dashboard and enrollment page
+- [x] Verify payment top-up and enrollment safeguards
+- [x] Set all existing shops to zero prepaid slots; keep enrolled phones working

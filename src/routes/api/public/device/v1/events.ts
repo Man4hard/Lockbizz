@@ -26,7 +26,11 @@ export const Route = createFileRoute("/api/public/device/v1/events")({
         const { deviceId, tenantId } = v.device;
         const rows: { device_id: string; tenant_id: string; type: string; payload_json: Record<string, unknown> }[] = [];
         for (const ev of parsed.data.events) {
-          const { type, ...rest } = ev as { type: string } & Record<string, unknown>;
+          const { type, ...top } = ev as { type: string } & Record<string, unknown>;
+          // The phone app nests event details under "payload"; accept both shapes.
+          const nested = top["payload"];
+          const rest: Record<string, unknown> =
+            nested && typeof nested === "object" && !Array.isArray(nested) ? { ...top, ...(nested as Record<string, unknown>) } : top;
           if (type === "command_ack") {
             const id = String(rest["command_id"] ?? "");
             const st = String(rest["status"] ?? "");

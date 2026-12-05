@@ -41,5 +41,9 @@ use the editor.
 - Lock app link/checksum live in `platform_settings` (super admin only); tenant apk fields are a legacy override. Why: one lock app for every shop.
 - Shop wallet numbers live on `tenants` and reach phones via the heartbeat; customers pay outside the app and the owner records the payment and unlocks. Why: no merchant account (Model 3).
 - Shop logos are stored as small PNG data URLs on `tenants.logo_url` (public buckets are blocked). Why: served by /api/public/shop/$slug/icon for the installable app.
-- Shop billing is per phone enrolled per calendar month in Pakistan time (src/lib/billing.ts); paid bills snapshot phones/rate in shop_bills (server-only, no RLS policies). Why: the bill must not change after payment.
-- Each shop gets one free test phone (`tenants.test_device_id`, set once by createTestDevice; a DB trigger blocks changing it or linking it to a customer/contract); billing skips it. Why: shops can try the software before paying, without a loophole.
+- Prepaid phone slots are consumed atomically by the device insert trigger; service-only add_phone_topup records immutable payment snapshots and increases remaining allowance. Why: concurrent enrollments and deleted/released phones must not create unpaid slots.
+- All enrollment paths use the non-null prepaid balance, never the deprecated device quota. Why: legacy limits must not authorize unpaid enrollments.
+- Share prepaid confirmation validation and top-up/allowance UI across admin and enrollment screens. Why: payment requirements and displayed balances must stay consistent.
+- Each shop gets one free test phone (`tenants.test_device_id`, set once by createTestDevice; a DB trigger blocks changing it or linking it to a customer/contract); prepaid consumption skips it. Why: shops can try the software before paying, without a loophole.
+- The super admin's own shop (is_admin_shop) may create unlimited test phones; every other shop gets one. Why: the platform owner tests often; clients must not get free phones.
+- Backup enrollment: getEnrollPayload issues a one-time 10-char link code (device_secrets.link_code, 1 h); `/api/public/device/v1/link` trades it for the QR details only for a never-checked-in phone. Why: some Android phones drop the QR admin extras.

@@ -93,7 +93,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
             className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium opacity-80 transition hover:bg-sidebar-accent hover:opacity-100"
             activeProps={{ className: "bg-sidebar-accent !opacity-100 text-sidebar-primary" }}
           >
-            <Receipt className="size-4" /> Monthly Billing
+            <Receipt className="size-4" /> Prepaid Phones
           </Link>
         )}
       </nav>

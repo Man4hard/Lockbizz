@@ -7,13 +7,17 @@ import { toast } from "sonner";
 import { Copy, Plus, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneTopupDialog, type TopupShop } from "@/components/PhoneTopupDialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/brand";
 import {
   amISuperAdmin, createShop, listShops, resetOwnerPassword, savePlatformSettings, updateShop,
 } from "@/lib/admin.functions";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, money } from "@/lib/format";
+import { billAmount, effectiveRate } from "@/lib/billing";
+import { TestSoftwareButton } from "@/components/TestPhoneDialog";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -33,7 +37,8 @@ async function resizeLogo(file: File): Promise<string> {
   const img = await createImageBitmap(file);
   const c = document.createElement("canvas");
   c.width = c.height = 192;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new Error("Could not resize logo");
   const s = Math.min(img.width, img.height);
   ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 192, 192);
   return c.toDataURL("image/png");
@@ -54,6 +59,7 @@ function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
   const [newOpen, setNewOpen] = useState(false);
+  const [topupShop, setTopupShop] = useState<TopupShop | null>(null);
   const [qrFor, setQrFor] = useState<string | null>(null);
 
   if (who.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
@@ -62,7 +68,7 @@ function AdminPage() {
   const linkFor = (slug: string) => `${window.location.origin}/s/${slug}`;
   return (
     <>
-      <PageHeader title="Super Admin" subtitle="All shops using Lockbizz" actions={<Button onClick={() => setNewOpen(true)}><Plus /> New shop</Button>} />
+      <PageHeader title="Super Admin" subtitle="All shops using Lockbizz" actions={<><TestSoftwareButton always label="Test the software" /><Button onClick={() => setNewOpen(true)}><Plus /> New shop</Button></>} />
       {data && <PlatformCard initial={data.settings} />}
       <h2 className="mb-2 mt-6 font-display text-lg font-bold">Shops</h2>
       {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : !data?.shops.length ? <EmptyState>No shops yet.</EmptyState> : (
@@ -74,17 +80,14 @@ function AdminPage() {
                   {s.logo_url ? <img src={s.logo_url} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <span className="size-10 shrink-0 rounded-lg bg-muted" />}
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{s.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{s.slug ? `@${s.slug}` : "no username"} · {s.plan} · {s.devices_used}/{s.device_quota} phones{s.test_device_id ? " (incl. 1 free test)" : ""} · valid until {fmtDate(s.license_expiry)}</p>
+                    <p className="break-words text-xs text-muted-foreground">{s.slug ? `@${s.slug}` : "no username"} · {s.plan} · {s.devices_used} phones · {s.prepaid_remaining} paid slots left{s.test_device_id ? " (1 free test)" : ""} · {money(effectiveRate(s.billing_rate, data?.settings.rate ?? 200))} per phone · valid until {fmtDate(s.license_expiry)}</p>
                   </div>
                 </div>
                 <StatusBadge status={s.status} />
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => act.mutate({ tenantId: s.id, action: "renew" })}>Renew 1 year</Button>
-                <Button size="sm" variant="outline" onClick={() => {
-                  const v = prompt("New phone limit", String(s.device_quota));
-                  if (v && Number(v) > 0) act.mutate({ tenantId: s.id, action: "limit", deviceQuota: Math.round(Number(v)) });
-                }}>Change limit</Button>
+                <Button size="sm" variant="outline" onClick={() => setTopupShop(s)}><Plus /> Add paid slots</Button>
                 {s.status === "active"
                   ? <Button size="sm" variant="outline" onClick={() => act.mutate({ tenantId: s.id, action: "suspend" })}>Suspend</Button>
                   : <Button size="sm" variant="outline" onClick={() => act.mutate({ tenantId: s.id, action: "reactivate" })}>Reactivate</Button>}
@@ -95,7 +98,7 @@ function AdminPage() {
                   catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
                 }}>Reset password</Button>
                 {s.slug && <>
-                  <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard.writeText(linkFor(s.slug!)); toast.success("Link copied"); }}><Copy /> Admin app link</Button>
+                  <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard.writeText(linkFor(s.slug ?? "")); toast.success("Link copied"); }}><Copy /> Admin app link</Button>
                   <Button size="sm" variant="secondary" onClick={() => setQrFor(s.slug)}><QrCode /> Install QR</Button>
                 </>}
               </div>
@@ -103,7 +106,8 @@ function AdminPage() {
           ))}
         </div>
       )}
-      <NewShopDialog open={newOpen} onOpenChange={setNewOpen} />
+      <NewShopDialog open={newOpen} onOpenChange={setNewOpen} rate={data?.settings.rate ?? 200} />
+      {topupShop && data && <PhoneTopupDialog key={topupShop.id} shop={topupShop} rate={data.settings.rate} onClose={() => setTopupShop(null)} />}
       <Dialog open={!!qrFor} onOpenChange={(o) => !o && setQrFor(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -133,16 +137,19 @@ function PlatformCard({ initial }: { initial: { apk_url: string; apk_checksum: s
   );
 }
 
-function NewShopDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+function NewShopDialog({ open, onOpenChange, rate }: { open: boolean; onOpenChange: (o: boolean) => void; rate: number }) {
   const qc = useQueryClient();
   const create = useServerFn(createShop);
-  const blank = { name: "", ownerName: "", phone: "", username: "", password: "", plan: "standard", deviceQuota: "50", licenseExpiry: inOneYear(), brandColor: "#0f1b3d", logoUrl: "" };
+  const blank = { name: "", ownerName: "", phone: "", username: "", password: "", plan: "standard", initialPhones: "0", paymentReceived: false, licenseExpiry: inOneYear(), brandColor: "#0f1b3d", logoUrl: "" };
   const [f, setF] = useState(blank);
+  const [rateInput, setRateInput] = useState(String(rate));
+  useEffect(() => { setRateInput(String(rate)); }, [rate]);
+  const price = Number(rateInput) || 0;
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({
     mutationFn: () => create({ data: {
       name: f.name, ownerName: f.ownerName, phone: f.phone, username: f.username, password: f.password, plan: f.plan,
-      deviceQuota: Number(f.deviceQuota), licenseExpiry: f.licenseExpiry, brandColor: f.brandColor, ...(f.logoUrl ? { logoUrl: f.logoUrl } : {}),
+      initialPhones: Number(f.initialPhones), rate: price, paymentReceived: f.paymentReceived, licenseExpiry: f.licenseExpiry, brandColor: f.brandColor, ...(f.logoUrl ? { logoUrl: f.logoUrl } : {}),
     } }),
     onSuccess: (r) => { toast.success(`Shop created. Login: ${r.slug}`); setF(blank); onOpenChange(false); qc.invalidateQueries({ queryKey: ["admin-shops"] }); },
     onError: (e: Error) => toast.error(e.message),
@@ -159,7 +166,8 @@ function NewShopDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             <div className="space-y-1.5"><Label htmlFor="un">Username</Label><Input id="un" required autoCapitalize="none" value={f.username} onChange={set("username")} placeholder="alimobiles" /></div>
             <div className="space-y-1.5"><Label htmlFor="pw">Starting password</Label><Input id="pw" required minLength={8} value={f.password} onChange={set("password")} /></div>
             <div className="space-y-1.5"><Label htmlFor="pl">Plan</Label><Input id="pl" required value={f.plan} onChange={set("plan")} /></div>
-            <div className="space-y-1.5"><Label htmlFor="q">Phone limit</Label><Input id="q" type="number" min={1} required value={f.deviceQuota} onChange={set("deviceQuota")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="q">Initial paid phone slots</Label><Input id="q" type="number" min={0} max={100000} required value={f.initialPhones} onChange={set("initialPhones")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="rt">Price per phone (Rs.)</Label><Input id="rt" type="number" min={0} max={100000} step="0.01" required value={rateInput} onChange={(e) => setRateInput(e.target.value)} /></div>
             <div className="space-y-1.5"><Label htmlFor="ex">License valid until</Label><Input id="ex" type="date" required value={f.licenseExpiry} onChange={set("licenseExpiry")} /></div>
             <div className="space-y-1.5"><Label htmlFor="c">Brand color</Label><Input id="c" type="color" value={f.brandColor} onChange={set("brandColor")} /></div>
           </div>
@@ -168,7 +176,9 @@ function NewShopDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             <Input id="lg" type="file" accept="image/*" onChange={async (e) => { const file = e.target.files?.[0]; if (file) setF({ ...f, logoUrl: await resizeLogo(file) }); }} />
             {f.logoUrl && <img src={f.logoUrl} alt="Logo preview" className="size-16 rounded-lg" />}
           </div>
-          <Button type="submit" disabled={m.isPending}>{m.isPending ? "Creating…" : "Create shop"}</Button>
+          {Number(f.initialPhones) > 0 && <p className="text-sm text-muted-foreground">{Number(f.initialPhones)} phones × {money(price)} = <b className="text-foreground">{money(billAmount(Number(f.initialPhones), price))}</b></p>}
+          {Number(f.initialPhones) > 0 && <label className="flex items-start gap-3 text-sm"><Checkbox checked={f.paymentReceived} onCheckedChange={(v) => setF({ ...f, paymentReceived: v === true })} /><span>I have received payment for the initial phone slots.</span></label>}
+          <Button type="submit" disabled={m.isPending || (Number(f.initialPhones) > 0 && !f.paymentReceived)}>{m.isPending ? "Creating…" : "Create shop"}</Button>
         </form>
       </DialogContent>
     </Dialog>

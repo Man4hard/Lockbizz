@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
+import { LinkCode } from "@/components/LinkCode";
 import { toast } from "sonner";
 import { Copy, Lock, MapPin, MessageSquare, Unlock, KeyRound, ShieldOff, QrCode, FlaskConical } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -101,6 +102,7 @@ export function EnrollQrDialog({ deviceId, open, onOpenChange }: { deviceId: str
             <QRCodeSVG value={q.data.json} size={300} level="L" marginSize={1} />
           </div>
         )}
+        {q.data && <LinkCode code={q.data.linkCode} />}
       </DialogContent>
     </Dialog>
   );
@@ -124,7 +126,7 @@ export function DeviceControls({ device, customerName, customerPhone }: { device
       if (error) throw error;
     },
     onSuccess: (_d, type) => {
-      toast.success(`Command “${type}” queued — delivered at next heartbeat/push`);
+      toast.success(`“${type}” sent. The phone gets it at its next check-in; opening the Lockbizz app on the phone speeds it up.`);
       qc.invalidateQueries({ queryKey: ["commands", device.id] });
     },
     onError: (e: Error) => toast.error(e.message),

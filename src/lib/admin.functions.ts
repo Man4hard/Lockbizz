@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertSuperAdmin } from "./admin.server";
 import { normalizeUsername, renewOneYear, USERNAME_DOMAIN } from "./license";
+import { phoneTopupInput } from "./prepaid";
+import { effectiveRate } from "./billing";
 
 export const amISuperAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -16,16 +18,16 @@ export const listShops = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: shops }, { data: devs }, { data: settings }] = await Promise.all([
-      supabaseAdmin.from("tenants").select("id, name, slug, phone, plan, device_quota, license_expiry, status, brand_color, logo_url, created_at, test_device_id").order("created_at", { ascending: false }),
-      supabaseAdmin.from("devices").select("tenant_id").is("deleted_at", null),
-      supabaseAdmin.from("platform_settings").select("apk_url, apk_checksum").maybeSingle(),
+    const [shopsResult, settingsResult] = await Promise.all([
+      supabaseAdmin.from("tenants").select("id, name, slug, phone, plan, license_expiry, status, brand_color, logo_url, created_at, test_device_id, prepaid_remaining, prepaid_used, billing_rate, devices(count)").is("devices.deleted_at", null).order("created_at", { ascending: false }).limit(1000),
+      supabaseAdmin.from("platform_settings").select("apk_url, apk_checksum, billing_rate").maybeSingle(),
     ]);
-    const used: Record<string, number> = {};
-    for (const d of devs ?? []) used[d.tenant_id] = (used[d.tenant_id] ?? 0) + 1;
+    if (shopsResult.error || settingsResult.error) throw new Error(shopsResult.error?.message ?? settingsResult.error?.message);
+    const shops = shopsResult.data;
+    const settings = settingsResult.data;
     return {
-      shops: (shops ?? []).map((s) => ({ ...s, devices_used: used[s.id] ?? 0 })),
-      settings: { apk_url: settings?.apk_url ?? "", apk_checksum: settings?.apk_checksum ?? "" },
+      shops: (shops ?? []).map((s) => ({ ...s, devices_used: s.devices[0]?.count ?? 0 })),
+      settings: { apk_url: settings?.apk_url ?? "", apk_checksum: settings?.apk_checksum ?? "", rate: Number(settings?.billing_rate ?? 200) },
     };
   });
 
@@ -41,7 +43,9 @@ export const createShop = createServerFn({ method: "POST" })
       username: z.string().trim().min(3).max(30).regex(/^[a-zA-Z0-9-]+$/, "Letters, numbers and - only"),
       password: z.string().min(8).max(72),
       plan: z.string().trim().min(1).max(30),
-      deviceQuota: z.number().int().min(1).max(100000),
+      initialPhones: z.number().int().min(0).max(100000),
+      rate: z.number().min(0).max(100000).optional(),
+      paymentReceived: z.boolean(),
       licenseExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       brandColor: hex.optional(),
       logoUrl: z.string().max(200000).optional(),
@@ -50,6 +54,7 @@ export const createShop = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.initialPhones > 0 && !data.paymentReceived) throw new Error("Confirm payment received before adding phone slots");
     const username = normalizeUsername(data.username);
     const { data: taken } = await supabaseAdmin.from("tenants").select("id").eq("slug", username).maybeSingle();
     if (taken) throw new Error("That username is already used by another shop");
@@ -64,10 +69,20 @@ export const createShop = createServerFn({ method: "POST" })
     if (!prof) throw new Error("Shop record was not created");
     await supabaseAdmin.from("profiles").update({ must_change_password: true }).eq("id", u.user.id);
     const { error: e2 } = await supabaseAdmin.from("tenants").update({
-      slug: username, plan: data.plan, device_quota: data.deviceQuota, license_expiry: data.licenseExpiry,
+      slug: username, plan: data.plan, prepaid_remaining: 0, license_expiry: data.licenseExpiry,
       brand_color: data.brandColor ?? null, logo_url: data.logoUrl || null, phone: data.phone || null,
+      billing_rate: data.rate ?? null,
     }).eq("id", prof.tenant_id);
     if (e2) throw new Error(e2.message);
+    if (data.initialPhones > 0) {
+      const { data: settings, error: settingsError } = await supabaseAdmin.from("platform_settings").select("billing_rate").single();
+      if (settingsError) throw new Error(settingsError.message);
+      const { error: topupError } = await supabaseAdmin.rpc("add_phone_topup", {
+        p_id: crypto.randomUUID(), p_tenant: prof.tenant_id, p_phones: data.initialPhones,
+        p_rate: effectiveRate(data.rate, Number(settings.billing_rate)), p_reference: "Initial prepaid allowance", p_recorded_by: context.userId,
+      });
+      if (topupError) throw new Error(topupError.message);
+    }
     return { tenantId: prof.tenant_id, slug: username };
   });
 
@@ -76,8 +91,7 @@ export const updateShop = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
       tenantId: z.string().uuid(),
-      action: z.enum(["renew", "limit", "suspend", "reactivate", "brand"]),
-      deviceQuota: z.number().int().min(1).max(100000).optional(),
+      action: z.enum(["renew", "suspend", "reactivate", "brand"]),
       brandColor: hex.optional(),
       logoUrl: z.string().max(200000).optional(),
     }),
@@ -89,7 +103,6 @@ export const updateShop = createServerFn({ method: "POST" })
     if (!t) throw new Error("Shop not found");
     const patch: Record<string, unknown> = {};
     if (data.action === "renew") patch["license_expiry"] = renewOneYear(t.license_expiry, new Date().toISOString().slice(0, 10));
-    if (data.action === "limit" && data.deviceQuota) patch["device_quota"] = data.deviceQuota;
     if (data.action === "suspend") patch["status"] = "suspended";
     if (data.action === "reactivate") patch["status"] = "active";
     if (data.action === "brand") {
@@ -130,56 +143,45 @@ export const savePlatformSettings = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-const monthStr = z.string().regex(/^\d{4}-\d{2}$/);
-
-export const getBilling = createServerFn({ method: "GET" })
+export const getPrepaidBilling = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ month: monthStr }))
+  .inputValidator(z.object({ offset: z.number().int().min(0).default(0) }))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { monthRangePk, billAmount, billablePhonesByShop } = await import("./billing");
-    const { start, end } = monthRangePk(data.month);
-    const monthDate = `${data.month}-01`;
-    const [{ data: shops }, { data: devs }, { data: bills }, { data: settings }] = await Promise.all([
-      supabaseAdmin.from("tenants").select("id, name, slug, phone, support_phone, test_device_id").order("name"),
-      supabaseAdmin.from("devices").select("id, tenant_id").gte("created_at", start).lt("created_at", end),
-      supabaseAdmin.from("shop_bills").select("tenant_id, phones, rate, amount, status, paid_at").eq("month", monthDate),
-      supabaseAdmin.from("platform_settings").select("billing_rate, billing_payment_info").maybeSingle(),
+    const [shops, topups, settings] = await Promise.all([
+      supabaseAdmin.from("tenants").select("id, name, slug, prepaid_remaining, prepaid_used, test_device_id, billing_rate").order("name").limit(1000),
+      supabaseAdmin.from("phone_topups").select("id, tenant_id, phones, rate, amount, payment_reference, created_at, tenants(name)", { count: "exact" }).order("created_at", { ascending: false }).order("id").range(data.offset, data.offset + 49),
+      supabaseAdmin.from("platform_settings").select("billing_rate, billing_payment_info").single(),
     ]);
-    const rate = Number(settings?.billing_rate ?? 200);
-    const count = billablePhonesByShop(devs ?? [], (shops ?? []).map((s) => s.test_device_id));
-    const rows = (shops ?? []).map((s) => {
-      const bill = (bills ?? []).find((b) => b.tenant_id === s.id);
-      const phones = bill?.status === "paid" ? bill.phones : count[s.id] ?? 0;
-      const r = bill?.status === "paid" ? Number(bill.rate) : rate;
-      return { id: s.id, name: s.name, slug: s.slug, phone: s.phone ?? s.support_phone ?? "", phones, rate: r, amount: billAmount(phones, r), status: bill?.status === "paid" ? "paid" : "pending", paid_at: bill?.paid_at ?? null, hasTestPhone: !!s.test_device_id };
-    });
-    return { rows, rate, paymentInfo: settings?.billing_payment_info ?? "" };
+    if (shops.error || topups.error || settings.error) throw new Error(shops.error?.message ?? topups.error?.message ?? settings.error?.message);
+    return { rows: shops.data ?? [], topups: topups.data ?? [], topupCount: topups.count ?? 0, rate: Number(settings.data?.billing_rate ?? 200), paymentInfo: settings.data?.billing_payment_info ?? "" };
   });
 
-export const setBillStatus = createServerFn({ method: "POST" })
+export const addPhoneTopup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ tenantId: z.string().uuid(), month: monthStr, paid: z.boolean() }))
+  .inputValidator(phoneTopupInput)
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { monthRangePk, billAmount } = await import("./billing");
-    const { start, end } = monthRangePk(data.month);
-    const [{ data: devs }, { data: settings }, { data: shop }] = await Promise.all([
-      supabaseAdmin.from("devices").select("id, tenant_id").eq("tenant_id", data.tenantId).gte("created_at", start).lt("created_at", end),
-      supabaseAdmin.from("platform_settings").select("billing_rate").maybeSingle(),
-      supabaseAdmin.from("tenants").select("test_device_id").eq("id", data.tenantId).maybeSingle(),
+    const [settings, shop] = await Promise.all([
+      supabaseAdmin.from("platform_settings").select("billing_rate").single(),
+      supabaseAdmin.from("tenants").select("billing_rate").eq("id", data.tenantId).maybeSingle(),
     ]);
-    const { billablePhonesByShop } = await import("./billing");
-    const rate = Number(settings?.billing_rate ?? 200);
-    const phones = billablePhonesByShop(devs ?? [], [shop?.test_device_id])[data.tenantId] ?? 0;
-    const { error } = await supabaseAdmin.from("shop_bills").upsert({
-      tenant_id: data.tenantId, month: `${data.month}-01`, phones, rate, amount: billAmount(phones, rate),
-      status: data.paid ? "paid" : "pending", paid_at: data.paid ? new Date().toISOString() : null, updated_at: new Date().toISOString(),
-    }, { onConflict: "tenant_id,month" });
+    if (settings.error || !settings.data) throw new Error("Could not load the phone rate");
+    if (shop.error) throw new Error(shop.error.message);
+    if (!shop.data) throw new Error("Shop not found");
+    const rate = effectiveRate(data.rate ?? shop.data.billing_rate, Number(settings.data.billing_rate));
+    if (data.rate !== undefined && data.rate !== Number(shop.data.billing_rate ?? Number.NaN)) {
+      const { error: saved } = await supabaseAdmin.from("tenants").update({ billing_rate: data.rate }).eq("id", data.tenantId);
+      if (saved) throw new Error(saved.message);
+    }
+    const { data: remaining, error } = await supabaseAdmin.rpc("add_phone_topup", {
+      p_id: data.requestId, p_tenant: data.tenantId, p_phones: data.phones, p_rate: rate,
+      p_reference: data.reference, p_recorded_by: context.userId,
+    });
     if (error) throw new Error(error.message);
-    return { ok: true };
+    return { remaining, rate };
   });
 
 export const saveBillingSettings = createServerFn({ method: "POST" })

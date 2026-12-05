@@ -291,6 +291,8 @@ export type Database = {
           created_at: string
           device_id: string
           enroll_token: string
+          link_code: string | null
+          link_code_expires_at: string | null
           secret_hex: string
         }
         ComputedFields: never
@@ -298,12 +300,16 @@ export type Database = {
           created_at?: string
           device_id: string
           enroll_token: string
+          link_code?: string | null
+          link_code_expires_at?: string | null
           secret_hex: string
         }
         Update: {
           created_at?: string
           device_id?: string
           enroll_token?: string
+          link_code?: string | null
+          link_code_expires_at?: string | null
           secret_hex?: string
         }
         Relationships: [
@@ -330,6 +336,7 @@ export type Database = {
           id: string
           imei1: string | null
           imei2: string | null
+          is_test: boolean
           last_lat: number | null
           last_lng: number | null
           last_seen_at: string | null
@@ -354,6 +361,7 @@ export type Database = {
           id?: string
           imei1?: string | null
           imei2?: string | null
+          is_test?: boolean
           last_lat?: number | null
           last_lng?: number | null
           last_seen_at?: string | null
@@ -377,6 +385,7 @@ export type Database = {
           id?: string
           imei1?: string | null
           imei2?: string | null
+          is_test?: boolean
           last_lat?: number | null
           last_lng?: number | null
           last_seen_at?: string | null
@@ -536,6 +545,48 @@ export type Database = {
           },
         ]
       }
+      phone_topups: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          payment_reference: string | null
+          phones: number
+          rate: number
+          recorded_by: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id: string
+          payment_reference?: string | null
+          phones: number
+          rate: number
+          recorded_by: string
+          tenant_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          payment_reference?: string | null
+          phones?: number
+          rate?: number
+          recorded_by?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_topups_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_settings: {
         Row: {
           apk_checksum: string | null
@@ -652,6 +703,7 @@ export type Database = {
         Row: {
           apk_checksum: string | null
           apk_url: string | null
+          billing_rate: number | null
           brand_color: string | null
           created_at: string
           device_quota: number
@@ -665,6 +717,8 @@ export type Database = {
           name: string
           phone: string | null
           plan: string
+          prepaid_remaining: number
+          prepaid_used: number
           raast_number: string | null
           raast_title: string | null
           slug: string | null
@@ -677,6 +731,7 @@ export type Database = {
         Insert: {
           apk_checksum?: string | null
           apk_url?: string | null
+          billing_rate?: number | null
           brand_color?: string | null
           created_at?: string
           device_quota?: number
@@ -690,6 +745,8 @@ export type Database = {
           name: string
           phone?: string | null
           plan?: string
+          prepaid_remaining?: number
+          prepaid_used?: number
           raast_number?: string | null
           raast_title?: string | null
           slug?: string | null
@@ -701,6 +758,7 @@ export type Database = {
         Update: {
           apk_checksum?: string | null
           apk_url?: string | null
+          billing_rate?: number | null
           brand_color?: string | null
           created_at?: string
           device_quota?: number
@@ -714,6 +772,8 @@ export type Database = {
           name?: string
           phone?: string | null
           plan?: string
+          prepaid_remaining?: number
+          prepaid_used?: number
           raast_number?: string | null
           raast_title?: string | null
           slug?: string | null
@@ -803,6 +863,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_phone_topup: {
+        Args: {
+          p_carry_forward?: boolean
+          p_id: string
+          p_phones: number
+          p_rate: number
+          p_recorded_by: string
+          p_reference: string
+          p_tenant: string
+        }
+        Returns: number
+      }
       approve_payment: { Args: { p_id: string }; Returns: undefined }
       create_contract: {
         Args: {
@@ -826,6 +898,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_admin_shop: { Args: { p_tenant: string }; Returns: boolean }
       record_payment: {
         Args: {
           p_amount: number

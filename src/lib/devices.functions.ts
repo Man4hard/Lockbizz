@@ -5,6 +5,10 @@ import { enrollBlockReason } from "./license";
 import { bytesToHex, generateOfflineCode, sha256Hex, MAX_CODE_HOURS } from "./offline-code";
 
 const rand = (n: number) => bytesToHex(crypto.getRandomValues(new Uint8Array(n)));
+const LINK_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 chars, no 0/O/1/I
+const LINK_TTL_MS = 60 * 60 * 1000;
+const newLinkCode = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => LINK_ALPHABET[b & 31]).join("");
 
 export const enrollDevice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -19,13 +23,9 @@ export const enrollDevice = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: tenant } = await supabase.from("tenants").select("device_quota, license_expiry, status").single();
+    const { data: tenant } = await supabase.from("tenants").select("license_expiry, status, prepaid_remaining").single();
     if (!tenant) throw new Error("Shop account is not active");
-    const { count } = await supabase
-      .from("devices")
-      .select("id", { count: "exact", head: true })
-      .is("deleted_at", null);
-    const block = enrollBlockReason(tenant, count ?? 0, new Date().toISOString().slice(0, 10));
+    const block = enrollBlockReason(tenant, new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10));
     if (block) throw new Error(block);
 
     const { data: dev, error } = await supabase
@@ -80,10 +80,22 @@ export const getEnrollPayload = createServerFn({ method: "POST" })
 
     const { data: sec } = await supabaseAdmin
       .from("device_secrets")
-      .select("secret_hex, enroll_token")
+      .select("secret_hex, enroll_token, link_code, link_code_expires_at")
       .eq("device_id", dev.id)
       .single();
     if (!sec) throw new Error("Device secret missing");
+
+    // Backup for phones where Android drops the QR details: a one-time code typed into the app.
+    let linkCode = sec.link_code;
+    const fresh = sec.link_code_expires_at && new Date(sec.link_code_expires_at).getTime() - Date.now() > 10 * 60 * 1000;
+    if (!linkCode || !fresh) {
+      linkCode = newLinkCode();
+      const { error: le } = await supabaseAdmin
+        .from("device_secrets")
+        .update({ link_code: linkCode, link_code_expires_at: new Date(Date.now() + LINK_TTL_MS).toISOString() })
+        .eq("device_id", dev.id);
+      if (le) throw new Error(le.message);
+    }
 
     const payload = {
       "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": "pk.lockbizz.app/.LockbizzAdminReceiver",
@@ -102,7 +114,7 @@ export const getEnrollPayload = createServerFn({ method: "POST" })
         grace_days: ct?.grace_days ?? 2,
       },
     };
-    return { json: JSON.stringify(payload) };
+    return { json: JSON.stringify(payload), linkCode: `${linkCode.slice(0, 5)}-${linkCode.slice(5)}` };
   });
 
 export const generateUnlockCode = createServerFn({ method: "POST" })
@@ -151,23 +163,19 @@ export const createTestDevice = createServerFn({ method: "POST" })
     const { supabase } = context;
     const { data: tenant } = await supabase.from("tenants").select("id, status, test_device_id").single();
     if (!tenant || tenant.status !== "active") throw new Error("Shop account is not active");
-    if (tenant.test_device_id) throw new Error("Your shop has already used its free test phone.");
-    const { data: dev, error } = await supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (tenant.test_device_id) {
+      // Only the super admin's own shop may create more than one test phone.
+      const { data: isAdmin } = await supabaseAdmin.rpc("has_role", { _user_id: context.userId, _role: "super_admin" });
+      if (!isAdmin) throw new Error("Your shop has already used its free test phone.");
+    }
+    // The database atomically reserves the one test phone without using a paid slot.
+    const { data: dev, error } = await supabaseAdmin
       .from("devices")
-      .insert({ model: "Test phone", brand: "Lockbizz" })
+      .insert({ tenant_id: tenant.id, model: "Test phone", brand: "Lockbizz", is_test: true })
       .select("id")
       .single();
     if (error || !dev) throw new Error(error?.message ?? "Could not create test phone");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error: e1 } = await supabaseAdmin
-      .from("tenants")
-      .update({ test_device_id: dev.id })
-      .eq("id", tenant.id)
-      .is("test_device_id", null);
-    if (e1) {
-      await supabaseAdmin.from("devices").delete().eq("id", dev.id);
-      throw new Error(e1.message);
-    }
     const { error: e2 } = await supabaseAdmin
       .from("device_secrets")
       .insert({ device_id: dev.id, secret_hex: rand(32), enroll_token: rand(24) });

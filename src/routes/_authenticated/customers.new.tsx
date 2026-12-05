@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { LinkCode } from "@/components/LinkCode";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { PhoneAllowance, usePhoneAllowance } from "@/components/PhoneAllowance";
 import { PageHeader } from "@/components/brand";
 import { enrollDevice, getEnrollPayload } from "@/lib/devices.functions";
 import { money, todayStr } from "@/lib/format";
@@ -30,11 +34,15 @@ export const Route = createFileRoute("/_authenticated/customers/new")({
 const STEPS = ["Customer", "Phone", "Plan", "Enroll"];
 
 function Wizard() {
+  const allowance = usePhoneAllowance();
+  const qc = useQueryClient();
+  const enroll = useServerFn(enrollDevice);
+  const payload = useServerFn(getEnrollPayload);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
-  const [result, setResult] = useState<{ customerId: string; qr?: string | undefined; qrError?: string | undefined } | null>(null);
+  const [result, setResult] = useState<{ customerId: string; qr?: string | undefined; linkCode?: string | undefined; qrError?: string | undefined } | null>(null);
   const [c, setC] = useState({ name: "", cnic: "", phone: "", whatsapp: "", address: "", gname: "", gphone: "" });
   const [d, setD] = useState({ brand: "", model: "", imei1: "", imei2: "" });
   const [p, setP] = useState({ total: "", down: "0", markup: "0", count: "6", frequency: "monthly", start: todayStr(), grace: "2" });
@@ -52,13 +60,17 @@ function Wizard() {
   ][step];
 
   async function submit() {
+    if (!file || !allowance.data || allowance.data.block) {
+      toast.error(allowance.data?.block ?? "Could not load your phone allowance");
+      return;
+    }
     setBusy(true);
     try {
       const { data: tenantId } = await supabase.rpc("current_tenant_id");
       const customerId = crypto.randomUUID();
-      const ext = file!.name.split(".").pop() ?? "jpg";
+      const ext = file.name.split(".").pop() ?? "jpg";
       const path = `${tenantId}/${customerId}/agreement.${ext}`;
-      const up = await supabase.storage.from("agreements").upload(path, file!);
+      const up = await supabase.storage.from("agreements").upload(path, file);
       if (up.error) throw up.error;
 
       const ins = await supabase.from("customers").insert({
@@ -68,7 +80,8 @@ function Wizard() {
       });
       if (ins.error) throw ins.error;
 
-      const { deviceId } = await enrollDevice({ data: { customerId, ...d } });
+      const { deviceId } = await enroll({ data: { customerId, ...d } });
+      qc.invalidateQueries({ queryKey: ["phone-allowance"] });
       const ct = await supabase.rpc("create_contract", {
         p_customer: customerId, p_device: deviceId, p_total: Number(p.total), p_down: Number(p.down),
         p_markup: Number(p.markup), p_count: Number(p.count), p_frequency: p.frequency,
@@ -76,10 +89,10 @@ function Wizard() {
       });
       if (ct.error) throw ct.error;
 
-      let qr: string | undefined, qrError: string | undefined;
-      try { qr = (await getEnrollPayload({ data: { deviceId } })).json; }
+      let qr: string | undefined, linkCode: string | undefined, qrError: string | undefined;
+      try { const p = await payload({ data: { deviceId } }); qr = p.json; linkCode = p.linkCode; }
       catch (e) { qrError = (e as Error).message; }
-      setResult({ customerId, qr, qrError });
+      setResult({ customerId, qr, linkCode, qrError });
       setStep(3);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save");
@@ -91,6 +104,7 @@ function Wizard() {
   return (
     <>
       <PageHeader title="New financed sale" subtitle="Customer consent, phone enrollment and installment plan" />
+      {step < 3 && <PhoneAllowance />}
       <ol className="mb-6 flex gap-2">
         {STEPS.map((s, i) => (
           <li key={s} className={`flex-1 rounded-lg px-3 py-2 text-center text-xs font-semibold ${i === step ? "bg-primary text-primary-foreground" : i < step ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`}>
@@ -167,6 +181,7 @@ function Wizard() {
                 <div className="mx-auto w-fit rounded-xl bg-white p-4">
                   <QRCodeSVG value={result.qr} size={280} level="L" marginSize={1} />
                 </div>
+                {result.linkCode && <div className="mx-auto max-w-sm"><LinkCode code={result.linkCode} /></div>}
               </>
             ) : (
               <p className="rounded-lg bg-warning/25 p-3 text-sm">
@@ -181,9 +196,9 @@ function Wizard() {
           <div className="flex justify-between pt-2">
             <Button variant="ghost" disabled={step === 0 || busy} onClick={() => setStep(step - 1)}><ArrowLeft /> Back</Button>
             {step < 2 ? (
-              <Button disabled={!valid} onClick={() => setStep(step + 1)}>Next <ArrowRight /></Button>
+              <Button disabled={!valid || !allowance.data || !!allowance.data.block} onClick={() => setStep(step + 1)}>Next <ArrowRight /></Button>
             ) : (
-              <Button disabled={!valid || busy} onClick={submit}>{busy ? "Saving…" : "Save & generate QR"}</Button>
+              <Button disabled={!valid || busy || !allowance.data || !!allowance.data.block} onClick={submit}>{busy ? "Saving…" : "Save & generate QR"}</Button>
             )}
           </div>
         )}

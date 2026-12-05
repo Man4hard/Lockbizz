@@ -21,12 +21,12 @@ export function renewOneYear(currentExpiry: string | null, today: string): strin
   return next.toISOString().slice(0, 10);
 }
 
-export type ShopState = { status: string; license_expiry: string | null; device_quota: number };
+export type ShopState = { status: string; license_expiry: string | null; prepaid_remaining: number };
 
 /** Returns an error message when the shop may not enroll another phone, else null. */
-export function enrollBlockReason(t: ShopState, devicesInUse: number, today: string): string | null {
+export function enrollBlockReason(t: ShopState, today: string): string | null {
   if (t.status !== "active") return "Shop account is not active";
   if (t.license_expiry && t.license_expiry < today) return "License expired. Renew to enroll more devices.";
-  if (devicesInUse >= t.device_quota) return `Device quota reached (${t.device_quota})`;
+  if (t.prepaid_remaining <= 0) return "Phone allowance exhausted. Contact Super Admin to pay for more phone slots.";
   return null;
 }

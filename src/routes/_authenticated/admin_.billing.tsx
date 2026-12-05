@@ -3,102 +3,77 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { MessageCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { EmptyState, PageHeader, StatusBadge, waNumber } from "@/components/brand";
-import { amISuperAdmin, getBilling, saveBillingSettings, setBillStatus } from "@/lib/admin.functions";
-import { invoiceText, monthLabel } from "@/lib/billing";
+import { EmptyState, PageHeader } from "@/components/brand";
+import { PhoneTopupDialog, type TopupShop } from "@/components/PhoneTopupDialog";
+import { amISuperAdmin, getPrepaidBilling, saveBillingSettings } from "@/lib/admin.functions";
+import { fmtDateTime, money } from "@/lib/format";
+import { effectiveRate } from "@/lib/billing";
 
 export const Route = createFileRoute("/_authenticated/admin_/billing")({
-  head: () => ({
-    meta: [
-      { title: "Monthly Billing — Lockbizz" },
-      { name: "description", content: "Bill each shop monthly for the phones it enrolls." },
-      { property: "og:title", content: "Monthly Billing — Lockbizz" },
-      { property: "og:description", content: "Bill each shop monthly for the phones it enrolls." },
-    ],
-  }),
-  component: BillingPage,
+  head: () => ({ meta: [
+    { title: "Prepaid Phones — Lockbizz" },
+    { name: "description", content: "Manage prepaid shop phone allowances and received payments." },
+    { property: "og:title", content: "Prepaid Phones — Lockbizz" },
+    { property: "og:description", content: "Manage prepaid shop phone allowances and received payments." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: PrepaidPage,
 });
 
-const thisMonth = () => {
-  const d = new Date(Date.now() + 5 * 3600_000);
-  return d.toISOString().slice(0, 7);
-};
-const rs = (n: number) => `Rs. ${n.toLocaleString("en-PK")}`;
-
-function BillingPage() {
-  const qc = useQueryClient();
+function PrepaidPage() {
   const who = useQuery({ queryKey: ["am-super-admin"], queryFn: () => amISuperAdmin() });
-  const [month, setMonth] = useState(thisMonth());
-  const get = useServerFn(getBilling);
-  const { data, isLoading } = useQuery({ queryKey: ["billing", month], queryFn: () => get({ data: { month } }), enabled: !!who.data?.isSuperAdmin });
-  const setStatus = useServerFn(setBillStatus);
-  const mark = useMutation({
-    mutationFn: (v: { tenantId: string; paid: boolean }) => setStatus({ data: { ...v, month } }),
-    onSuccess: () => { toast.success("Saved"); qc.invalidateQueries({ queryKey: ["billing", month] }); },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
+  const [offset, setOffset] = useState(0);
+  const [shop, setShop] = useState<TopupShop | null>(null);
+  const get = useServerFn(getPrepaidBilling);
+  const { data, isLoading, error } = useQuery({ queryKey: ["prepaid-billing", offset], queryFn: () => get({ data: { offset } }), enabled: !!who.data?.isSuperAdmin });
   if (who.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (!who.data?.isSuperAdmin) return <EmptyState>This page is only for the Lockbizz super admin.</EmptyState>;
-
   const rows = data?.rows ?? [];
-  const totalPhones = rows.reduce((a, r) => a + r.phones, 0);
-  const billed = rows.reduce((a, r) => a + r.amount, 0);
-  const collected = rows.filter((r) => r.status === "paid").reduce((a, r) => a + r.amount, 0);
-
-  return (
-    <>
-      <PageHeader title="Monthly Billing" subtitle={`Phones enrolled by each shop in ${monthLabel(month)}`} actions={
-        <Input type="month" aria-label="Month" value={month} max={thisMonth()} onChange={(e) => e.target.value && setMonth(e.target.value)} className="w-44" />
-      } />
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[["Phones enrolled", String(totalPhones)], ["Total billed", rs(billed)], ["Collected", rs(collected)], ["Pending", rs(billed - collected)]].map(([k, v]) => (
-          <div key={k} className="lb-card p-4"><p className="text-xs text-muted-foreground">{k}</p><p className="font-display text-xl font-bold">{v}</p></div>
-        ))}
-      </div>
-      {data && <BillingSettings rate={data.rate} paymentInfo={data.paymentInfo} />}
-      <h2 className="mb-2 mt-6 font-display text-lg font-bold">Shops</h2>
-      {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : !rows.length ? <EmptyState>No shops yet.</EmptyState> : (
-        <div className="grid gap-3">
-          {rows.map((r) => {
-            const text = invoiceText({ shop: r.name, month, phones: r.phones, rate: r.rate, paymentInfo: data?.paymentInfo });
-            return (
-              <div key={r.id} className="lb-card space-y-3 p-4 text-sm">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{r.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{r.slug ? `@${r.slug}` : ""}{r.phone ? ` · ${r.phone}` : ""}</p>
-                  </div>
-                  <StatusBadge status={r.status} />
-                </div>
-                <p>{r.phones} phones × {rs(r.rate)} = <span className="font-bold">{rs(r.amount)}</span>{r.hasTestPhone && <span className="text-xs text-muted-foreground"> · 1 free test phone (not billed)</span>}</p>
-                <div className="flex flex-wrap gap-2">
-                  {r.status === "paid"
-                    ? <Button size="sm" variant="outline" onClick={() => mark.mutate({ tenantId: r.id, paid: false })}>Mark as pending</Button>
-                    : <Button size="sm" onClick={() => mark.mutate({ tenantId: r.id, paid: true })}>Mark as paid</Button>}
-                  {r.phone && (
-                    <Button size="sm" className="bg-[#25D366] text-white hover:bg-[#1ebe5a]" onClick={() => {
-                      const w = window.open(`https://wa.me/${waNumber(r.phone)}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-                      if (!w) { navigator.clipboard.writeText(text); toast.info("WhatsApp couldn't open here. The bill is copied — paste it in WhatsApp."); }
-                    }}><MessageCircle /> WhatsApp bill</Button>
-                  )}
-                  <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(text); toast.success("Bill copied"); }}>Copy bill</Button>
-                </div>
-              </div>
-            );
-          })}
+  return <>
+    <PageHeader title="Prepaid Phones" subtitle="Phone allowances and received payments" />
+    <div className="mb-5 grid grid-cols-2 gap-4 border-y py-4 md:grid-cols-4">
+      {[
+        ["Prepaid shops", rows.length],
+        ["Slots remaining", rows.reduce((n, s) => n + s.prepaid_remaining, 0)],
+        ["Paid slots used", rows.reduce((n, s) => n + s.prepaid_used, 0)],
+        ["Payments recorded", data?.topupCount ?? 0],
+      ].map(([label, value]) => <div key={label}><p className="text-xs text-muted-foreground">{label}</p><p className="font-display text-2xl font-bold">{isLoading ? "…" : value}</p></div>)}
+    </div>
+    {data && <PrepaidSettings rate={data.rate} paymentInfo={data.paymentInfo} />}
+    <h2 className="mb-3 mt-6 font-display text-lg font-bold">Shop allowances</h2>
+    {error ? <EmptyState>{error.message}</EmptyState> : isLoading ? <p>Loading…</p> : !rows.length ? <EmptyState>No shops yet.</EmptyState> : <div className="divide-y border-y">
+      {rows.map((s) => <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div className="min-w-0">
+          <p className="break-words font-semibold">{s.name}</p>
+          <p className="text-sm text-muted-foreground">{s.prepaid_remaining} slots remaining · {s.prepaid_used} paid slots used · {money(effectiveRate(s.billing_rate, data?.rate ?? 200))} per phone</p>
+          {s.test_device_id && <p className="text-xs text-muted-foreground">1 free test phone · no paid slot used</p>}
         </div>
-      )}
-    </>
-  );
+        <Button size="sm" onClick={() => setShop(s)}><Plus /> Add paid slots</Button>
+      </div>)}
+    </div>}
+    <h2 className="mb-3 mt-8 font-display text-lg font-bold">Payment history</h2>
+    {!data?.topups.length ? <EmptyState>No prepaid payments recorded yet.</EmptyState> : <div className="divide-y border-y">
+      {data.topups.map((p) => <div key={p.id} className="flex flex-wrap items-start justify-between gap-2 py-4 text-sm">
+        <div><p className="font-semibold">{p.tenants?.name ?? "Shop"}</p><p className="text-muted-foreground">{fmtDateTime(p.created_at)} · {p.phones} phones × {money(Number(p.rate))}</p>{p.payment_reference && <p className="break-all text-muted-foreground">{p.payment_reference}</p>}</div>
+        <p className="font-semibold text-success">{money(Number(p.amount))} received</p>
+      </div>)}
+    </div>}
+    {(data?.topupCount ?? 0) > 50 && <div className="mt-4 flex items-center justify-end gap-3">
+      <Button variant="outline" size="icon" aria-label="Previous payments" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}><ChevronLeft /></Button>
+      <span className="text-sm">{offset + 1}–{Math.min(offset + 50, data?.topupCount ?? 0)} of {data?.topupCount}</span>
+      <Button variant="outline" size="icon" aria-label="Next payments" disabled={offset + 50 >= (data?.topupCount ?? 0)} onClick={() => setOffset(offset + 50)}><ChevronRight /></Button>
+    </div>}
+    {shop && data && <PhoneTopupDialog key={shop.id} shop={shop} rate={data.rate} onClose={() => setShop(null)} />}
+  </>;
 }
 
-function BillingSettings({ rate, paymentInfo }: { rate: number; paymentInfo: string }) {
+function PrepaidSettings({ rate, paymentInfo }: { rate: number; paymentInfo: string }) {
   const qc = useQueryClient();
   const [r, setR] = useState(String(rate));
   const [info, setInfo] = useState(paymentInfo);
@@ -106,15 +81,13 @@ function BillingSettings({ rate, paymentInfo }: { rate: number; paymentInfo: str
   const save = useServerFn(saveBillingSettings);
   const m = useMutation({
     mutationFn: () => save({ data: { rate: Number(r), paymentInfo: info } }),
-    onSuccess: () => { toast.success("Saved"); qc.invalidateQueries({ queryKey: ["billing"] }); },
+    onSuccess: () => { toast.success("Saved"); qc.invalidateQueries({ queryKey: ["prepaid-billing"] }); qc.invalidateQueries({ queryKey: ["admin-shops"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
-  return (
-    <div className="lb-card space-y-3 p-5">
-      <h2 className="font-display text-lg font-bold">Billing settings</h2>
-      <div className="space-y-1.5"><Label htmlFor="rate">Rate per phone (Rs.)</Label><Input id="rate" type="number" min={0} value={r} onChange={(e) => setR(e.target.value)} className="w-40" /></div>
-      <div className="space-y-1.5"><Label htmlFor="pinfo">Your payment details (shown on bills)</Label><Textarea id="pinfo" value={info} onChange={(e) => setInfo(e.target.value)} placeholder="Easypaisa 03xx-xxxxxxx — Your Name" /></div>
-      <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending}>Save</Button>
-    </div>
-  );
+  return <form className="space-y-3 border-b pb-5" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+    <h2 className="font-display text-lg font-bold">Prepaid rate</h2>
+    <div className="space-y-1.5"><Label htmlFor="rate">Rate per phone (Rs.)</Label><Input id="rate" type="number" min={0} max={100000} step="0.01" required value={r} onChange={(e) => setR(e.target.value)} className="w-40" /></div>
+    <div className="space-y-1.5"><Label htmlFor="pinfo">Your payment details</Label><Textarea id="pinfo" maxLength={500} value={info} onChange={(e) => setInfo(e.target.value)} /></div>
+    <Button size="sm" type="submit" disabled={m.isPending}>Save</Button>
+  </form>;
 }

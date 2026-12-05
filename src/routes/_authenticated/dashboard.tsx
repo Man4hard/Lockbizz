@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, Stat, StatusBadge } from "@/components/brand";
 import { fmtDate, money, todayStr } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { PhoneAllowance } from "@/components/PhoneAllowance";
 import { TestSoftwareButton } from "@/components/TestPhoneDialog";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -65,6 +66,7 @@ function Dashboard() {
         }
       />
 
+      <PhoneAllowance />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:hidden">
         {([
           ["/installments", "Today's dues", CalendarClock],

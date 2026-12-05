@@ -29,6 +29,7 @@ import { Route as AuthenticatedCustomersCustomerIdRouteImport } from './routes/_
 import { Route as AuthenticatedCustomersNewRouteImport } from './routes/_authenticated/customers.new'
 import { Route as ApiPublicDeviceV1EventsRouteImport } from './routes/api/public/device/v1/events'
 import { Route as ApiPublicDeviceV1HeartbeatRouteImport } from './routes/api/public/device/v1/heartbeat'
+import { Route as ApiPublicDeviceV1LinkRouteImport } from './routes/api/public/device/v1/link'
 import { Route as ApiPublicShopSlugIconRouteImport } from './routes/api/public/shop/$slug.icon'
 import { Route as ApiPublicShopSlugIconSvgRouteImport } from './routes/api/public/shop/$slug.icon-svg'
 import { Route as ApiPublicShopSlugManifestRouteImport } from './routes/api/public/shop/$slug.manifest'
@@ -140,6 +141,11 @@ const ApiPublicDeviceV1HeartbeatRoute =
     path: '/api/public/device/v1/heartbeat',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicDeviceV1LinkRoute = ApiPublicDeviceV1LinkRouteImport.update({
+  id: '/api/public/device/v1/link',
+  path: '/api/public/device/v1/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicShopSlugIconRoute = ApiPublicShopSlugIconRouteImport.update({
   id: '/api/public/shop/$slug/icon',
   path: '/api/public/shop/$slug/icon',
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/api/public/device/v1/events': typeof ApiPublicDeviceV1EventsRoute
   '/api/public/device/v1/heartbeat': typeof ApiPublicDeviceV1HeartbeatRoute
+  '/api/public/device/v1/link': typeof ApiPublicDeviceV1LinkRoute
   '/api/public/shop/$slug/icon': typeof ApiPublicShopSlugIconRoute
   '/api/public/shop/$slug/icon-svg': typeof ApiPublicShopSlugIconSvgRoute
   '/api/public/shop/$slug/manifest': typeof ApiPublicShopSlugManifestRoute
@@ -202,6 +209,7 @@ export interface FileRoutesByTo {
   '/customers': typeof AuthenticatedCustomersIndexRoute
   '/api/public/device/v1/events': typeof ApiPublicDeviceV1EventsRoute
   '/api/public/device/v1/heartbeat': typeof ApiPublicDeviceV1HeartbeatRoute
+  '/api/public/device/v1/link': typeof ApiPublicDeviceV1LinkRoute
   '/api/public/shop/$slug/icon': typeof ApiPublicShopSlugIconRoute
   '/api/public/shop/$slug/icon-svg': typeof ApiPublicShopSlugIconSvgRoute
   '/api/public/shop/$slug/manifest': typeof ApiPublicShopSlugManifestRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/api/public/device/v1/events': typeof ApiPublicDeviceV1EventsRoute
   '/api/public/device/v1/heartbeat': typeof ApiPublicDeviceV1HeartbeatRoute
+  '/api/public/device/v1/link': typeof ApiPublicDeviceV1LinkRoute
   '/api/public/shop/$slug/icon': typeof ApiPublicShopSlugIconRoute
   '/api/public/shop/$slug/icon-svg': typeof ApiPublicShopSlugIconSvgRoute
   '/api/public/shop/$slug/manifest': typeof ApiPublicShopSlugManifestRoute
@@ -254,6 +263,7 @@ export interface FileRouteTypes {
     | '/customers/'
     | '/api/public/device/v1/events'
     | '/api/public/device/v1/heartbeat'
+    | '/api/public/device/v1/link'
     | '/api/public/shop/$slug/icon'
     | '/api/public/shop/$slug/icon-svg'
     | '/api/public/shop/$slug/manifest'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/customers'
     | '/api/public/device/v1/events'
     | '/api/public/device/v1/heartbeat'
+    | '/api/public/device/v1/link'
     | '/api/public/shop/$slug/icon'
     | '/api/public/shop/$slug/icon-svg'
     | '/api/public/shop/$slug/manifest'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/_authenticated/customers/'
     | '/api/public/device/v1/events'
     | '/api/public/device/v1/heartbeat'
+    | '/api/public/device/v1/link'
     | '/api/public/shop/$slug/icon'
     | '/api/public/shop/$slug/icon-svg'
     | '/api/public/shop/$slug/manifest'
@@ -316,6 +328,7 @@ export interface RootRouteChildren {
   SSlugRoute: typeof SSlugRoute
   ApiPublicDeviceV1EventsRoute: typeof ApiPublicDeviceV1EventsRoute
   ApiPublicDeviceV1HeartbeatRoute: typeof ApiPublicDeviceV1HeartbeatRoute
+  ApiPublicDeviceV1LinkRoute: typeof ApiPublicDeviceV1LinkRoute
   ApiPublicShopSlugIconRoute: typeof ApiPublicShopSlugIconRoute
   ApiPublicShopSlugIconSvgRoute: typeof ApiPublicShopSlugIconSvgRoute
   ApiPublicShopSlugManifestRoute: typeof ApiPublicShopSlugManifestRoute
@@ -463,6 +476,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDeviceV1HeartbeatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/device/v1/link': {
+      id: '/api/public/device/v1/link'
+      path: '/api/public/device/v1/link'
+      fullPath: '/api/public/device/v1/link'
+      preLoaderRoute: typeof ApiPublicDeviceV1LinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/shop/$slug/icon': {
       id: '/api/public/shop/$slug/icon'
       path: '/api/public/shop/$slug/icon'
@@ -530,6 +550,7 @@ const rootRouteChildren: RootRouteChildren = {
   SSlugRoute: SSlugRoute,
   ApiPublicDeviceV1EventsRoute: ApiPublicDeviceV1EventsRoute,
   ApiPublicDeviceV1HeartbeatRoute: ApiPublicDeviceV1HeartbeatRoute,
+  ApiPublicDeviceV1LinkRoute: ApiPublicDeviceV1LinkRoute,
   ApiPublicShopSlugIconRoute: ApiPublicShopSlugIconRoute,
   ApiPublicShopSlugIconSvgRoute: ApiPublicShopSlugIconSvgRoute,
   ApiPublicShopSlugManifestRoute: ApiPublicShopSlugManifestRoute,

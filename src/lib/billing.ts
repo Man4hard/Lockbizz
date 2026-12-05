@@ -12,6 +12,11 @@ export function billAmount(phones: number, rate: number): number {
   return Math.max(0, Math.round(phones)) * Math.max(0, rate);
 }
 
+/** The rate charged for a shop's phones: the rate entered for this shop, else the platform default. */
+export function effectiveRate(entry: number | null | undefined, platformRate: number): number {
+  return entry === null || entry === undefined || !Number.isFinite(entry) ? platformRate : Math.max(0, entry);
+}
+
 export function monthLabel(month: string): string {
   const [y = 1970, m = 1] = month.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });

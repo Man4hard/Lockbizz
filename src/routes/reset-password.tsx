@@ -7,7 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Set a new password — Lockbizz" }] }),
+  head: () => ({ meta: [
+    { title: "Set a new password — Lockbizz" },
+    { name: "description", content: "Securely reset your Lockbizz shop account password." },
+    { property: "og:title", content: "Set a new password — Lockbizz" },
+    { property: "og:description", content: "Securely reset your Lockbizz shop account password." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ResetPassword,
 });
 

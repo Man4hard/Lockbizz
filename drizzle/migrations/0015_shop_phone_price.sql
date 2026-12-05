@@ -1,0 +1,2 @@
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS billing_rate numeric;
+COMMENT ON COLUMN public.tenants.billing_rate IS 'Per-phone price charged for this shop; null means the platform default rate';

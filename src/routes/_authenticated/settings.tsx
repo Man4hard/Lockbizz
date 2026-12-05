@@ -14,9 +14,9 @@ export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
       { title: "Settings — Lockbizz" },
-      { name: "description", content: "Shop details, support number and payment accounts shown on locked phones." },
+      { name: "description", content: "Edit your Lockbizz shop details, WhatsApp contact number and payment accounts shown on locked phones." },
       { property: "og:title", content: "Settings — Lockbizz" },
-      { property: "og:description", content: "Shop details, support number and payment accounts shown on locked phones." },
+      { property: "og:description", content: "Edit your Lockbizz shop details, WhatsApp contact number and payment accounts shown on locked phones." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -45,12 +45,13 @@ function SettingsPage() {
 
   const save = useMutation({
     mutationFn: async () => {
+      if (!tenant) throw new Error("Shop not found");
       const { error } = await supabase.from("tenants").update({
         name: f.name, phone: f.phone || null, support_phone: f.support_phone || null,
         easypaisa_title: f.easypaisa_title || null, easypaisa_number: f.easypaisa_number || null,
         jazzcash_title: f.jazzcash_title || null, jazzcash_number: f.jazzcash_number || null,
         raast_title: f.raast_title || null, raast_number: f.raast_number || null,
-      }).eq("id", tenant!.id);
+      }).eq("id", tenant.id);
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Saved"); qc.invalidateQueries({ queryKey: ["tenant"] }); qc.invalidateQueries({ queryKey: ["tenant-full"] }); },
@@ -65,8 +66,8 @@ function SettingsPage() {
           <h2 className="font-display text-lg font-bold">Shop</h2>
           <div className="space-y-1.5"><Label>Shop name (shown on the lock screen)</Label><Input value={f.name} onChange={s("name")} /></div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5"><Label>Shop phone</Label><Input value={f.phone} onChange={s("phone")} /></div>
-            <div className="space-y-1.5"><Label>Support number (lock screen)</Label><Input value={f.support_phone} onChange={s("support_phone")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="shop-phone">Shop phone</Label><Input id="shop-phone" type="tel" value={f.phone} onChange={s("phone")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="shop-whatsapp">WhatsApp / support number</Label><Input id="shop-whatsapp" type="tel" placeholder="+92 3xx xxxxxxx" value={f.support_phone} onChange={s("support_phone")} /></div>
           </div>
         </div>
 
@@ -92,7 +93,7 @@ function SettingsPage() {
         {tenant && (
           <div className="lb-card p-5 text-sm">
             <h2 className="mb-2 font-display text-lg font-bold">License</h2>
-            <p>Plan <b className="capitalize">{tenant.plan}</b> · up to <b>{tenant.device_quota}</b> phones · valid until <b>{fmtDate(tenant.license_expiry)}</b></p>
+            <p>Plan <b className="capitalize">{tenant.plan}</b> · <b>{tenant.prepaid_remaining ?? "Prepaid setup pending"}</b> paid phone slots remaining · valid until <b>{fmtDate(tenant.license_expiry)}</b></p>
           </div>
         )}
       </div>

@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { fmtDateTime } from "@/lib/format";
+import { LinkCode } from "@/components/LinkCode";
 
 const RECENT_MS = 15 * 60 * 1000;
 
@@ -21,9 +22,13 @@ export function useTestDeviceId() {
 }
 
 /** "Test the software" button, shown until the shop has used its one free test phone. */
-export function TestSoftwareButton({ label }: { label: string }) {
+export function TestSoftwareButton({ label, always }: { label: string; always?: boolean }) {
   const qc = useQueryClient();
   const { data: testId, isLoading } = useTestDeviceId();
+  const { data: isAdmin } = useQuery({
+    queryKey: ["is-super-admin"],
+    queryFn: async () => ((await supabase.from("user_roles").select("role").eq("role", "super_admin")).data?.length ?? 0) > 0,
+  });
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const create = useServerFn(createTestDevice);
   const m = useMutation({
@@ -33,7 +38,7 @@ export function TestSoftwareButton({ label }: { label: string }) {
   });
   return (
     <>
-      {!isLoading && !testId && (
+      {(always || (!isLoading && (!testId || isAdmin))) && (
         <Button variant="outline" disabled={m.isPending} onClick={() => m.mutate()}><FlaskConical /> {label}</Button>
       )}
       {deviceId && (
@@ -125,16 +130,17 @@ export function TestPhoneDialog({ deviceId, open, onOpenChange, showQr }: { devi
               ) : qr.data && (
                 <div className="flex justify-center rounded-xl bg-white p-3"><QRCodeSVG value={qr.data.json} size={220} level="L" marginSize={1} /></div>
               )}
+              {qr.data && <LinkCode code={qr.data.linkCode} />}
             </div>
           )}
           <Step ok={checkedIn} waiting={!checkedIn} title="1. Phone is connected"
             hint={d?.last_seen_at ? `Last check-in: ${fmtDateTime(d.last_seen_at)}` : "Waiting for the first check-in. Keep the phone on the internet and open the Lockbizz app."} />
           <Step ok={lockDone} waiting={lockSent && !lockDone} title="2. Test lock"
-            hint={lockSent && !lockDone ? "Sent. The lock screen should appear within a few minutes." : "The phone should show the lock screen. Calls and emergency keep working."}>
+            hint={lockSent && !lockDone ? "Sent. The phone gets it at its next check-in. To speed it up, open the Lockbizz app on the phone." : "The phone should show the lock screen. Calls and emergency keep working."}>
             {!lockDone && <Button size="sm" variant="destructive" disabled={!checkedIn || send.isPending} onClick={() => send.mutate("lock")}><Lock /> Send test lock</Button>}
           </Step>
           <Step ok={unlockDone} waiting={unlockSent && !unlockDone} title="3. Test unlock"
-            hint={unlockSent && !unlockDone ? "Sent. The lock screen should close within a few minutes." : "The phone should go back to normal."}>
+            hint={unlockSent && !unlockDone ? "Sent. The phone gets it at its next check-in. To speed it up, open the Lockbizz app on the phone." : "The phone should go back to normal."}>
             {lockDone && !unlockDone && <Button size="sm" variant="outline" disabled={send.isPending} onClick={() => send.mutate("unlock")}><Unlock /> Send unlock</Button>}
           </Step>
         </div>

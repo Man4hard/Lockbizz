@@ -1,0 +1,2 @@
+ALTER TABLE public.device_secrets ADD COLUMN IF NOT EXISTS link_code text, ADD COLUMN IF NOT EXISTS link_code_expires_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS device_secrets_link_code_key ON public.device_secrets (link_code) WHERE link_code IS NOT NULL;
