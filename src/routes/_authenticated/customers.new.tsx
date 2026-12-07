@@ -16,6 +16,7 @@ import { PhoneAllowance, usePhoneAllowance } from "@/components/PhoneAllowance";
 import { PageHeader } from "@/components/brand";
 import { enrollDevice, getEnrollPayload } from "@/lib/devices.functions";
 import { money, todayStr } from "@/lib/format";
+import { cleanImei, imei2Ok, imeiOk } from "@/lib/imei";
 
 export const Route = createFileRoute("/_authenticated/customers/new")({
   head: () => ({
@@ -47,7 +48,8 @@ function Wizard() {
   const [d, setD] = useState({ brand: "", model: "", imei1: "", imei2: "" });
   const [p, setP] = useState({ total: "", down: "0", markup: "0", count: "6", frequency: "monthly", start: todayStr(), grace: "2" });
   const sc = (k: keyof typeof c) => (e: React.ChangeEvent<HTMLInputElement>) => setC({ ...c, [k]: e.target.value });
-  const sd = (k: keyof typeof d) => (e: React.ChangeEvent<HTMLInputElement>) => setD({ ...d, [k]: e.target.value });
+  const sd = (k: keyof typeof d) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setD({ ...d, [k]: k === "imei1" || k === "imei2" ? cleanImei(e.target.value) : e.target.value });
   const sp = (k: keyof typeof p) => (e: React.ChangeEvent<HTMLInputElement>) => setP({ ...p, [k]: e.target.value });
 
   const financed = Math.max(0, Number(p.total || 0) - Number(p.down || 0) + Number(p.markup || 0));
@@ -55,11 +57,15 @@ function Wizard() {
 
   const valid = [
     c.name && /^\d{5}-?\d{7}-?\d$/.test(c.cnic) && c.phone && consent && file,
-    d.model && /^\d{14,16}$/.test(d.imei1),
+    d.model.trim() && imeiOk(d.imei1) && imei2Ok(d.imei2),
     Number(p.total) > 0 && Number(p.count) > 0 && Number(p.down) <= Number(p.total),
   ][step];
 
   async function submit() {
+    if (!imeiOk(d.imei1) || !imei2Ok(d.imei2)) {
+      toast.error("IMEI must be 14 to 16 digits. Go back and correct it.");
+      return;
+    }
     if (!file || !allowance.data || allowance.data.block) {
       toast.error(allowance.data?.block ?? "Could not load your phone allowance");
       return;
@@ -143,6 +149,11 @@ function Wizard() {
             <F label="Model"><Input value={d.model} onChange={sd("model")} /></F>
             <F label="IMEI 1 (dial *#06#)"><Input inputMode="numeric" value={d.imei1} onChange={sd("imei1")} /></F>
             <F label="IMEI 2 (optional)"><Input inputMode="numeric" value={d.imei2} onChange={sd("imei2")} /></F>
+            {((d.imei1 && !imeiOk(d.imei1)) || !imei2Ok(d.imei2)) && (
+              <p className="text-sm text-destructive sm:col-span-2">
+                Each IMEI must be 14 to 16 digits. Leave IMEI 2 empty if the phone has only one.
+              </p>
+            )}
           </Grid>
         )}
         {step === 2 && (
