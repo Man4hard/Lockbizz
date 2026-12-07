@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { assertSuperAdmin } from "./admin.server";
+import { assertSuperAdmin, deleteShopData, shopDeleteInfo } from "./admin.server";
+import { deleteShopBlockReason, SHOP_DATA_DELETE_ORDER } from "./shop-delete";
 import { normalizeUsername, renewOneYear, USERNAME_DOMAIN } from "./license";
 import { phoneTopupInput } from "./prepaid";
 import { effectiveRate } from "./billing";
@@ -111,6 +112,35 @@ export const updateShop = createServerFn({ method: "POST" })
     }
     const { error } = await supabaseAdmin.from("tenants").update(patch as never).eq("id", data.tenantId);
     if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const getShopDeleteInfo = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ tenantId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const info = await shopDeleteInfo(supabaseAdmin, data.tenantId);
+    return { isAdminShop: info.isAdminShop, activePhones: info.activePhones, customers: info.customers };
+  });
+
+export const deleteShop = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ tenantId: z.string().uuid(), typed: z.string().max(60), confirmActivePhones: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: shop, error } = await supabaseAdmin.from("tenants").select("id, slug").eq("id", data.tenantId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!shop) throw new Error("Shop not found");
+    const info = await shopDeleteInfo(supabaseAdmin, data.tenantId);
+    const blocked = deleteShopBlockReason({
+      isAdminShop: info.isAdminShop || info.userIds.includes(context.userId), slug: shop.slug, typed: data.typed,
+      activePhones: info.activePhones, activePhonesConfirmed: data.confirmActivePhones,
+    });
+    if (blocked) throw new Error(blocked);
+    await deleteShopData(supabaseAdmin, data.tenantId, info.userIds, SHOP_DATA_DELETE_ORDER);
     return { ok: true };
   });
 

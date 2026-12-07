@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import { Copy, Plus, QrCode } from "lucide-react";
+import { Copy, Plus, QrCode, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhoneTopupDialog, type TopupShop } from "@/components/PhoneTopupDialog";
@@ -13,10 +13,11 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/brand";
 import {
-  amISuperAdmin, createShop, listShops, resetOwnerPassword, savePlatformSettings, updateShop,
+  amISuperAdmin, createShop, deleteShop, getShopDeleteInfo, listShops, resetOwnerPassword, savePlatformSettings, updateShop,
 } from "@/lib/admin.functions";
 import { fmtDate, money } from "@/lib/format";
 import { billAmount, effectiveRate } from "@/lib/billing";
+import { deleteConfirmWord, deleteShopBlockReason } from "@/lib/shop-delete";
 import { TestSoftwareButton } from "@/components/TestPhoneDialog";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -61,6 +62,7 @@ function AdminPage() {
   const [newOpen, setNewOpen] = useState(false);
   const [topupShop, setTopupShop] = useState<TopupShop | null>(null);
   const [qrFor, setQrFor] = useState<string | null>(null);
+  const [deleteFor, setDeleteFor] = useState<{ id: string; name: string; slug: string | null } | null>(null);
 
   if (who.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (!who.data?.isSuperAdmin) return <EmptyState>This page is only for the Lockbizz super admin.</EmptyState>;
@@ -101,6 +103,7 @@ function AdminPage() {
                   <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard.writeText(linkFor(s.slug ?? "")); toast.success("Link copied"); }}><Copy /> Admin app link</Button>
                   <Button size="sm" variant="secondary" onClick={() => setQrFor(s.slug)}><QrCode /> Install QR</Button>
                 </>}
+                <Button size="sm" variant="destructive" onClick={() => setDeleteFor({ id: s.id, name: s.name, slug: s.slug })}><Trash2 /> Delete shop</Button>
               </div>
             </div>
           ))}
@@ -108,6 +111,7 @@ function AdminPage() {
       )}
       <NewShopDialog open={newOpen} onOpenChange={setNewOpen} rate={data?.settings.rate ?? 200} />
       {topupShop && data && <PhoneTopupDialog key={topupShop.id} shop={topupShop} rate={data.settings.rate} onClose={() => setTopupShop(null)} />}
+      {deleteFor && <DeleteShopDialog key={deleteFor.id} shop={deleteFor} onClose={() => setDeleteFor(null)} />}
       <Dialog open={!!qrFor} onOpenChange={(o) => !o && setQrFor(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -118,6 +122,59 @@ function AdminPage() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function DeleteShopDialog({ shop, onClose }: { shop: { id: string; name: string; slug: string | null }; onClose: () => void }) {
+  const qc = useQueryClient();
+  const loadInfo = useServerFn(getShopDeleteInfo);
+  const remove = useServerFn(deleteShop);
+  const info = useQuery({ queryKey: ["shop-delete-info", shop.id], queryFn: () => loadInfo({ data: { tenantId: shop.id } }), gcTime: 0 });
+  const [typed, setTyped] = useState("");
+  const [accepted, setAccepted] = useState(false);
+  const word = deleteConfirmWord(shop.slug);
+  const active = info.data?.activePhones ?? 0;
+  const blocked = !info.data ? "Checking this shop…" : deleteShopBlockReason({ isAdminShop: info.data.isAdminShop, slug: shop.slug, typed, activePhones: active, activePhonesConfirmed: accepted });
+  const m = useMutation({
+    mutationFn: () => remove({ data: { tenantId: shop.id, typed, confirmActivePhones: accepted } }),
+    onSuccess: () => { toast.success(`${shop.name} was deleted`); qc.invalidateQueries({ queryKey: ["admin-shops"] }); qc.invalidateQueries({ queryKey: ["admin-billing"] }); onClose(); },
+    onError: (e: Error) => { toast.error(e.message); info.refetch(); },
+  });
+  return (
+    <Dialog open onOpenChange={(o) => !o && !m.isPending && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Delete {shop.name}?</DialogTitle>
+          <DialogDescription>This permanently removes the shop, its owner login, customers, sales, payments and phones. It cannot be undone.</DialogDescription>
+        </DialogHeader>
+        {info.isLoading ? <p className="text-sm text-muted-foreground">Checking this shop…</p>
+          : info.error ? <p className="text-sm text-destructive">{info.error.message}</p>
+          : info.data?.isAdminShop ? <p className="text-sm text-destructive">This is your own Super Admin shop. It cannot be deleted.</p>
+          : (
+            <div className="space-y-4 text-sm">
+              <p className="text-muted-foreground">{info.data?.customers ?? 0} customers · {active} active {active === 1 ? "phone" : "phones"}</p>
+              {active > 0 && (
+                <div role="alert" className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
+                  <p className="font-semibold text-destructive">Warning: {active} {active === 1 ? "phone is" : "phones are"} still with customers.</p>
+                  <p>After deleting, {active === 1 ? "that phone" : "those phones"} can no longer be unlocked or released from Lockbizz. Release {active === 1 ? "it" : "them"} first if the customers have finished paying.</p>
+                  <div className="flex items-start gap-2">
+                    <Checkbox id="del-active" checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} className="mt-0.5" />
+                    <Label htmlFor="del-active" className="leading-snug">I understand. Delete this shop and its {active} active {active === 1 ? "phone" : "phones"} anyway.</Label>
+                  </div>
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="del-word">Type <span className="font-mono font-semibold">{word}</span> to confirm</Label>
+                <Input id="del-word" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="none" />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={onClose} disabled={m.isPending}>Cancel</Button>
+                <Button variant="destructive" onClick={() => m.mutate()} disabled={!!blocked || m.isPending}><Trash2 /> {m.isPending ? "Deleting…" : "Delete shop"}</Button>
+              </div>
+            </div>
+          )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
