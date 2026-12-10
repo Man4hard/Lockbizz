@@ -166,7 +166,9 @@ export const createTestDevice = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (tenant.test_device_id) {
       // Only the super admin's own shop may create more than one test phone.
-      const { data: isAdmin } = await supabaseAdmin.rpc("has_role", { _user_id: context.userId, _role: "super_admin" });
+      // Asked as the signed-in user, like every other super admin check: the service key may lack access to has_role on a self-hosted database.
+      const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", { _user_id: context.userId, _role: "super_admin" });
+      if (roleError) throw new Error(`Could not check your super admin account: ${roleError.message}`);
       if (!isAdmin) throw new Error("Your shop has already used its free test phone.");
     }
     // The database atomically reserves the one test phone without using a paid slot.
