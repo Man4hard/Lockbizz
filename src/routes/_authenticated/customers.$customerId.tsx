@@ -40,7 +40,7 @@ function CustomerPage() {
         .eq("id", customerId)
         .single()).data,
   });
-  const device = c?.devices?.[0];
+  const device = c?.devices?.find((d) => !d.deleted_at);
   const contract = c?.contracts?.find((x) => x.status === "active") ?? c?.contracts?.[0];
 
   const { data: events } = useQuery({

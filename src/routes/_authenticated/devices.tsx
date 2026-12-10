@@ -8,6 +8,7 @@ import { useState } from "react";
 import { SetupChecklist } from "@/components/SetupChecklist";
 import { setupProgress } from "@/lib/setup-steps";
 import { TestSoftwareButton } from "@/components/TestPhoneDialog";
+import { DeleteDeviceButton } from "@/components/DeleteDeviceButton";
 
 export const Route = createFileRoute("/_authenticated/devices")({
   head: () => ({
@@ -69,6 +70,7 @@ function Devices() {
               </div>
               <SetupChecklist deviceId={d.id} steps={d.setup_steps} />
               <DeviceControls device={d} customerName={d.customers?.name} customerPhone={d.customers?.phone} />
+              <DeleteDeviceButton deviceId={d.id} name={[d.brand, d.model].filter(Boolean).join(" ") || "Device"} />
             </div>
           ))}
         </div>

@@ -48,3 +48,4 @@ use the editor.
 - The super admin's own shop (is_admin_shop) may create unlimited test phones; every other shop gets one. Why: the platform owner tests often; clients must not get free phones.
 - Backup enrollment: getEnrollPayload issues a one-time 10-char link code (device_secrets.link_code, 1 h); `/api/public/device/v1/link` trades it for the QR details only for a never-checked-in phone. Why: some Android phones drop the QR admin extras.
 - Shop deletion runs in server code (deleteShopData in src/lib/admin.server.ts) table by table in the order in src/lib/shop-delete.ts, shop row last, with no database function. Why: the live site uses a separately hosted database, and a failed delete can simply be run again.
+- Device deletion sets deleted_at through the user's RLS-scoped client, retaining related records and consumed allowances; customer device controls exclude deleted rows. Why: removing a phone must not erase financial history or create free enrollments.
