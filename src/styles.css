@@ -133,6 +133,16 @@ html:lang(ur) body {
   line-height: 2;
 }
 
+/* @theme inline bakes font utility values into the CSS, so restore the Urdu
+   variables on elements using Tailwind's font-sans or font-display classes. */
+html:lang(ur) .font-sans {
+  font-family: var(--font-sans);
+}
+
+html:lang(ur) .font-display {
+  font-family: var(--font-display);
+}
+
 html:lang(ur) :is(h1, h2, h3, button, label, a) {
   letter-spacing: normal;
 }
