@@ -123,6 +123,20 @@
   --ring: oklch(0.6 0.09 195);
 }
 
+/* Match the mobile lock app without changing English typography. */
+html:lang(ur) {
+  --font-sans: "Noto Nastaliq Urdu", "Manrope", serif;
+  --font-display: "Noto Nastaliq Urdu", "Bricolage Grotesque", serif;
+}
+
+html:lang(ur) body {
+  line-height: 2;
+}
+
+html:lang(ur) :is(h1, h2, h3, button, label, a) {
+  letter-spacing: normal;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);

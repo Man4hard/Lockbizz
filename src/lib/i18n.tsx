@@ -29,13 +29,13 @@ const dict: Record<string, { en: string; ur: string }> = {
 };
 
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void; t: (k: string) => string }>({
-  lang: "en",
+  lang: "ur",
   setLang: () => {},
   t: (k) => k,
 });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
+  const [lang, setLangState] = useState<Lang>("ur");
   useEffect(() => {
     const saved = localStorage.getItem("lb-lang") as Lang | null;
     if (saved === "ur" || saved === "en") setLangState(saved);
