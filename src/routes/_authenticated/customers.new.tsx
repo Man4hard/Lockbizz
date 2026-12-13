@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/brand";
 import { enrollDevice, getEnrollPayload } from "@/lib/devices.functions";
 import { money, todayStr } from "@/lib/format";
 import { cleanImei, imei2Ok, imeiOk } from "@/lib/imei";
+import { CONTRACT_GRACE_DAYS } from "@/lib/phone-timing";
 
 export const Route = createFileRoute("/_authenticated/customers/new")({
   head: () => ({
@@ -46,7 +47,7 @@ function Wizard() {
   const [result, setResult] = useState<{ customerId: string; qr?: string | undefined; linkCode?: string | undefined; qrError?: string | undefined } | null>(null);
   const [c, setC] = useState({ name: "", cnic: "", phone: "", whatsapp: "", address: "", gname: "", gphone: "" });
   const [d, setD] = useState({ brand: "", model: "", imei1: "", imei2: "" });
-  const [p, setP] = useState({ total: "", down: "0", markup: "0", count: "6", frequency: "monthly", start: todayStr(), grace: "2" });
+  const [p, setP] = useState({ total: "", down: "0", markup: "0", count: "6", frequency: "monthly", start: todayStr() });
   const sc = (k: keyof typeof c) => (e: React.ChangeEvent<HTMLInputElement>) => setC({ ...c, [k]: e.target.value });
   const sd = (k: keyof typeof d) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setD({ ...d, [k]: k === "imei1" || k === "imei2" ? cleanImei(e.target.value) : e.target.value });
@@ -91,7 +92,7 @@ function Wizard() {
       const ct = await supabase.rpc("create_contract", {
         p_customer: customerId, p_device: deviceId, p_total: Number(p.total), p_down: Number(p.down),
         p_markup: Number(p.markup), p_count: Number(p.count), p_frequency: p.frequency,
-        p_start: p.start, p_grace: Number(p.grace),
+        p_start: p.start, p_grace: CONTRACT_GRACE_DAYS,
       });
       if (ct.error) throw ct.error;
 
@@ -173,11 +174,13 @@ function Wizard() {
                 </Select>
               </F>
               <F label="First due date"><Input type="date" value={p.start} onChange={sp("start")} /></F>
-              <F label="Grace days before lock"><Input type="number" min={0} value={p.grace} onChange={sp("grace")} /></F>
             </Grid>
             <div className="rounded-lg bg-secondary p-4 text-sm">
               Financed <b>{money(financed)}</b> → <b>{money(per)}</b> × {p.count || 0} installments
             </div>
+            <p className="text-sm text-muted-foreground">
+              No grace days: the phone reminds the customer 2 days before and 1 day before each due date, and locks at 12:00 am on the due date if the installment is still unpaid.
+            </p>
           </>
         )}
         {step === 3 && result && (

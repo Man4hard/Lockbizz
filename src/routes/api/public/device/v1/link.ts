@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { phoneTiming } from "@/lib/phone-timing";
 
 const Body = z.object({ code: z.string().max(40) });
 
@@ -42,10 +43,11 @@ export const Route = createFileRoute("/api/public/device/v1/link")({
           .maybeSingle();
         if (!dev || dev.last_seen_at || dev.deleted_at || dev.enrollment_status === "released") return notFound();
 
-        const [{ data: tenant }, { data: ct }] = await Promise.all([
-          supabaseAdmin.from("tenants").select("name, phone, support_phone, status").eq("id", dev.tenant_id).single(),
-          supabaseAdmin.from("contracts").select("grace_days").eq("device_id", dev.id).maybeSingle(),
-        ]);
+        const { data: tenant } = await supabaseAdmin
+          .from("tenants")
+          .select("name, phone, support_phone, status")
+          .eq("id", dev.tenant_id)
+          .single();
         if (!tenant || tenant.status !== "active") return notFound();
 
         return Response.json({
@@ -54,7 +56,7 @@ export const Route = createFileRoute("/api/public/device/v1/link")({
           device_secret: sec.secret_hex,
           shop_name: tenant.name,
           support_phone: tenant.support_phone ?? tenant.phone ?? "",
-          grace_days: ct?.grace_days ?? 2,
+          ...phoneTiming(),
         });
       },
     },

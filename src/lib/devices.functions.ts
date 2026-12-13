@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { enrollBlockReason } from "./license";
+import { phoneTiming } from "./phone-timing";
 import { bytesToHex, generateOfflineCode, sha256Hex, MAX_CODE_HOURS } from "./offline-code";
 
 const rand = (n: number) => bytesToHex(crypto.getRandomValues(new Uint8Array(n)));
@@ -71,7 +72,7 @@ export const getEnrollPayload = createServerFn({ method: "POST" })
       throw new Error("The lock app link is not set up yet. Ask Lockbizz support.");
     const { data: ct } = await supabase
       .from("contracts")
-      .select("grace_days, installments(due_date, amount, paid_amount, status, seq_no)")
+      .select("installments(due_date, amount, paid_amount, status, seq_no)")
       .eq("device_id", dev.id)
       .maybeSingle();
     const next = ct?.installments
@@ -111,7 +112,7 @@ export const getEnrollPayload = createServerFn({ method: "POST" })
         support_phone: tenant.support_phone ?? tenant.phone ?? "",
         due_date_millis: next ? new Date(next.due_date + "T00:00:00+05:00").getTime() : 0,
         due_amount: next ? String(Math.round(Number(next.amount) - Number(next.paid_amount))) : "0",
-        grace_days: ct?.grace_days ?? 2,
+        ...phoneTiming(),
       },
     };
     return { json: JSON.stringify(payload), linkCode: `${linkCode.slice(0, 5)}-${linkCode.slice(5)}` };

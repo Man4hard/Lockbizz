@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { phoneTiming } from "@/lib/phone-timing";
 
 const Body = z
   .object({
@@ -56,7 +57,7 @@ export const Route = createFileRoute("/api/public/device/v1/heartbeat")({
           supabaseAdmin.from("tenants").select("name, phone, support_phone, easypaisa_title, easypaisa_number, jazzcash_title, jazzcash_number, raast_title, raast_number").eq("id", tenantId).single(),
           supabaseAdmin
             .from("contracts")
-            .select("grace_days, installments(due_date, amount, paid_amount, status, seq_no)")
+            .select("installments(due_date, amount, paid_amount, status, seq_no)")
             .eq("device_id", deviceId)
             .eq("status", "active")
             .maybeSingle(),
@@ -104,7 +105,7 @@ export const Route = createFileRoute("/api/public/device/v1/heartbeat")({
                   due_amount: String(Math.round(Number(next.amount) - Number(next.paid_amount))),
                 }
               : {}),
-            grace_days: ct?.grace_days ?? 2,
+            ...phoneTiming(),
             shop_name: tenant?.name ?? "",
             support_phone: tenant?.support_phone ?? tenant?.phone ?? "",
             installments_total: all.length,
