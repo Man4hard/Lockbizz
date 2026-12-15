@@ -21,6 +21,7 @@ import { fmtDate, money } from "@/lib/format";
 import { billAmount, effectiveRate } from "@/lib/billing";
 import { deleteConfirmWord, deleteShopBlockReason } from "@/lib/shop-delete";
 import { TestSoftwareButton } from "@/components/TestPhoneDialog";
+import { saveTvSettings } from "@/lib/tv.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   validateSearch: (s: Record<string, unknown>): { type?: string } => typeof s["type"] === "string" ? { type: s["type"] } : {},
@@ -77,7 +78,10 @@ function AdminPage() {
   return (
     <>
       <PageHeader title="Super Admin" subtitle="All shops using Lockbizz" actions={<><TestSoftwareButton always label="Test the software" /><Button onClick={() => setNewOpen(true)}><Plus /> New shop</Button></>} />
-      {data && <PlatformCard initial={data.settings} />}
+      {data && <div className="grid gap-4 xl:grid-cols-2">
+        <PlatformCard initial={data.settings} />
+        <TvAppCard initial={data.settings} />
+      </div>}
       <h2 className="mb-2 mt-6 font-display text-lg font-bold">Shops</h2>
       <div className="mb-4 flex flex-wrap gap-2">{["all","mobile","tv","hybrid"].map(v=><Button key={v} asChild variant={filter===v?"default":"outline"}><Link to="/admin" search={v==="all"?{}:{type:v}}>{v==="all"?"All shops":shopLabel(v)}</Link></Button>)}</div>
       {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : !data?.shops.length ? <EmptyState>No shops yet.</EmptyState> : (
@@ -200,6 +204,32 @@ function PlatformCard({ initial }: { initial: { apk_url: string; apk_checksum: s
       <div className="space-y-1.5"><Label htmlFor="sum">Signature checksum (base64url SHA-256)</Label><Input id="sum" value={sum} onChange={(e) => setSum(e.target.value)} /></div>
       <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending}>Save</Button>
     </div>
+  );
+}
+
+function TvAppCard({ initial }: { initial: { tv_apk_url: string; tv_apk_checksum: string; tvRate: number | null } }) {
+  const qc = useQueryClient();
+  const [url, setUrl] = useState(initial.tv_apk_url);
+  const [sum, setSum] = useState(initial.tv_apk_checksum);
+  useEffect(() => { setUrl(initial.tv_apk_url); setSum(initial.tv_apk_checksum); }, [initial.tv_apk_url, initial.tv_apk_checksum]);
+  const save = useServerFn(saveTvSettings);
+  const m = useMutation({
+    mutationFn: () => save({ data: { rate: initial.tvRate, apkUrl: url.trim(), apkChecksum: sum.trim() } }),
+    onSuccess: () => {
+      toast.success("TV settings saved");
+      qc.invalidateQueries({ queryKey: ["admin-shops"] });
+      qc.invalidateQueries({ queryKey: ["tv-billing"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <form className="lb-card space-y-3 p-5" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+      <h2 className="font-display text-lg font-bold">TV lock app (TV and Hybrid shops)</h2>
+      <div className="space-y-1.5"><Label htmlFor="admin-tv-apk">TV APK download link (https)</Label><Input id="admin-tv-apk" type="url" dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/…/app-release.apk" /></div>
+      <div className="space-y-1.5"><Label htmlFor="admin-tv-checksum">TV signature checksum</Label><Input id="admin-tv-checksum" dir="ltr" value={sum} onChange={(e) => setSum(e.target.value)} /></div>
+      <p className="text-sm text-muted-foreground">Separate from the mobile app. TV pricing stays in Prepaid Shops → TV slots.</p>
+      <Button size="sm" type="submit" disabled={m.isPending}>{m.isPending ? "Saving TV settings…" : "Save TV settings"}</Button>
+    </form>
   );
 }
 
