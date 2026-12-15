@@ -33,6 +33,7 @@ function CustomerPage() {
 
   const { data: c, isLoading } = useQuery({
     queryKey: ["customer", customerId],
+    refetchInterval: 10000,
     queryFn: async () =>
       (await supabase
         .from("customers")
@@ -51,6 +52,7 @@ function CustomerPage() {
   });
   const { data: commands } = useQuery({
     queryKey: ["commands", device?.id],
+    refetchInterval: 10000,
     enabled: !!device,
     queryFn: async () =>
       (await supabase.from("device_commands").select("*").eq("device_id", device!.id).order("created_at", { ascending: false }).limit(8)).data ?? [],
@@ -145,9 +147,9 @@ function CustomerPage() {
             <div className="lb-card space-y-4 p-4">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="lb-stat-label">Phone</p>
+                  <p className="lb-stat-label">{device.device_type === "tv" ? "TV" : "Phone"}</p>
                   <p className="font-display text-lg font-bold">{[device.brand, device.model].filter(Boolean).join(" ")}</p>
-                  <p className="text-xs text-muted-foreground">IMEI {device.imei1}</p>
+                  <p className="text-xs text-muted-foreground">{device.device_type === "tv" ? `Serial / asset: ${device.serial_number ?? "Test device"}` : `IMEI ${device.imei1 ?? ""}`}</p>
                 </div>
                 <StatusBadge status={device.lock_state} />
               </div>
@@ -168,7 +170,7 @@ function CustomerPage() {
               <DeviceControls device={device} customerName={c.name} customerPhone={c.phone} />
             </div>
           ) : (
-            <EmptyState>No phone enrolled.</EmptyState>
+            <EmptyState>No device enrolled.</EmptyState>
           )}
 
           {!!commands?.length && (

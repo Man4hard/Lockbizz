@@ -1,4 +1,15 @@
 # Roadmap
+- [x] Add Hybrid shop creation, both enrollment paths, separate allowances/downloads; browser checks, 58 unit tests and rollback accounting checks passed
+- [x] Separate Mobile/TV shops, type-specific enrollment and transactional TV allowances
+- [x] TV app prototype source in lockbizz-tv, remote screen, setup and compatibility checklist
+- [x] Verify dashboard shop creation, TV owner flow, model gate, accounting tests and mobile wizard regression (53 unit tests passed)
+- [ ] Full TV APK build and emulator/remote checks — Android SDK/emulator unavailable here; needs Android Studio
+- [ ] Real TV protection approval and customer pilot — waits for real hardware testing
+- [ ] Set TV price and public TV APK link/checksum — waits for owner choices and signed APK
+- [ ] Deploy dashboard changes and migrations to the separately hosted live site — not deployed in this turn
+- [x] Lock app 1.0.14: shop Easypaisa number shown on the lock screen (source v16, pushed to Lockbizz-app). Waits on the owner building and testing the APK.
+- [x] No grace days: reminders 2 days and 1 day before due, phone locks at 12:00 am on the due date (web + lock app 1.0.13, source v15). Waits on the owner: push the web part live, build and test the APK.
+- [x] Add confirmed device deletion to Devices and verify removal without losing financial history or restoring allowances
 - [x] Payment accounts in Settings (Easypaisa / JazzCash / Raast)
 - [x] Heartbeat sends wallets + installment progress to phones
 - [x] New lock screen in Android app (navy + gold, Pay Now shows wallets)
@@ -10,3 +21,8 @@
 - [x] Show remaining allowance on shop dashboard and enrollment page
 - [x] Verify payment top-up and enrollment safeguards
 - [x] Set all existing shops to zero prepaid slots; keep enrolled phones working
+- [x] Center Android shop names and show the installment month and due date
+- [x] Test and deliver the updated Android source for Android Studio (APK compilation and phone verification require Android Studio)
+- [x] New light card lock screen from the owner's Stitch design (amount and due date kept; needs Android Studio build and phone check)
+- [x] Real dashboard screenshots in the Enroll a phone guide (photos of the physical phone steps still to come from the owner)
+- [x] Lock app 1.0.12: Call, WhatsApp and Emergency buttons fixed on the lock screen (source v14, pushed to Lockbizz-app). Waits on the owner building and testing the APK on a real phone.

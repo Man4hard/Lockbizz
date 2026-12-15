@@ -23,7 +23,12 @@ export function installmentState(i: InstallmentLike, today = todayStr()): "paid"
 export function toCsv(rows: Record<string, unknown>[]): string {
   if (!rows.length) return "";
   const cols = Object.keys(rows[0] ?? {});
-  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  // Text starting with = + - @ (or a tab/return) would run as a spreadsheet formula; a leading quote keeps it as text.
+  const esc = (v: unknown) => {
+    const text = String(v ?? "");
+    const safe = typeof v !== "number" && /^[\s]*[=+\-@]|^[\t\r]/.test(text) ? `'${text}` : text;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
   return [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
 }
 

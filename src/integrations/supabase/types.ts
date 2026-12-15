@@ -331,6 +331,7 @@ export type Database = {
           created_at: string
           customer_id: string | null
           deleted_at: string | null
+          device_type: string
           enrollment_status: string
           fcm_token: string | null
           id: string
@@ -342,9 +343,11 @@ export type Database = {
           last_seen_at: string | null
           lock_state: string
           model: string | null
+          serial_number: string | null
           setup_steps: NonNullable<Json>
           sim_serial: string | null
           tenant_id: string
+          tv_category: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -356,6 +359,7 @@ export type Database = {
           created_at?: string
           customer_id?: string | null
           deleted_at?: string | null
+          device_type?: string
           enrollment_status?: string
           fcm_token?: string | null
           id?: string
@@ -367,9 +371,11 @@ export type Database = {
           last_seen_at?: string | null
           lock_state?: string
           model?: string | null
+          serial_number?: string | null
           setup_steps?: NonNullable<Json>
           sim_serial?: string | null
           tenant_id?: string
+          tv_category?: string | null
           updated_at?: string
         }
         Update: {
@@ -380,6 +386,7 @@ export type Database = {
           created_at?: string
           customer_id?: string | null
           deleted_at?: string | null
+          device_type?: string
           enrollment_status?: string
           fcm_token?: string | null
           id?: string
@@ -391,9 +398,11 @@ export type Database = {
           last_seen_at?: string | null
           lock_state?: string
           model?: string | null
+          serial_number?: string | null
           setup_steps?: NonNullable<Json>
           sim_serial?: string | null
           tenant_id?: string
+          tv_category?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -594,6 +603,9 @@ export type Database = {
           billing_payment_info: string | null
           billing_rate: number
           id: boolean
+          tv_apk_checksum: string | null
+          tv_apk_url: string | null
+          tv_billing_rate: number | null
           updated_at: string
         }
         ComputedFields: never
@@ -603,6 +615,9 @@ export type Database = {
           billing_payment_info?: string | null
           billing_rate?: number
           id?: boolean
+          tv_apk_checksum?: string | null
+          tv_apk_url?: string | null
+          tv_billing_rate?: number | null
           updated_at?: string
         }
         Update: {
@@ -611,6 +626,9 @@ export type Database = {
           billing_payment_info?: string | null
           billing_rate?: number
           id?: boolean
+          tv_apk_checksum?: string | null
+          tv_apk_url?: string | null
+          tv_billing_rate?: number | null
           updated_at?: string
         }
         Relationships: []
@@ -721,10 +739,15 @@ export type Database = {
           prepaid_used: number
           raast_number: string | null
           raast_title: string | null
+          shop_type: string
           slug: string | null
           status: string
           support_phone: string | null
           test_device_id: string | null
+          tv_billing_rate: number | null
+          tv_prepaid_remaining: number
+          tv_prepaid_used: number
+          tv_test_shop: boolean
           updated_at: string
         }
         ComputedFields: never
@@ -749,10 +772,15 @@ export type Database = {
           prepaid_used?: number
           raast_number?: string | null
           raast_title?: string | null
+          shop_type?: string
           slug?: string | null
           status?: string
           support_phone?: string | null
           test_device_id?: string | null
+          tv_billing_rate?: number | null
+          tv_prepaid_remaining?: number
+          tv_prepaid_used?: number
+          tv_test_shop?: boolean
           updated_at?: string
         }
         Update: {
@@ -776,13 +804,91 @@ export type Database = {
           prepaid_used?: number
           raast_number?: string | null
           raast_title?: string | null
+          shop_type?: string
           slug?: string | null
           status?: string
           support_phone?: string | null
           test_device_id?: string | null
+          tv_billing_rate?: number | null
+          tv_prepaid_remaining?: number
+          tv_prepaid_used?: number
+          tv_test_shop?: boolean
           updated_at?: string
         }
         Relationships: []
+      }
+      tv_compatible_models: {
+        Row: {
+          brand: string
+          created_at: string
+          id: string
+          model: string
+          notes: string
+          tv_category: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          brand: string
+          created_at?: string
+          id?: string
+          model: string
+          notes?: string
+          tv_category: string
+          verified_at?: string | null
+        }
+        Update: {
+          brand?: string
+          created_at?: string
+          id?: string
+          model?: string
+          notes?: string
+          tv_category?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
+      tv_topups: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          payment_reference: string | null
+          rate: number
+          recorded_by: string
+          slots: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id: string
+          payment_reference?: string | null
+          rate: number
+          recorded_by: string
+          slots: number
+          tenant_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          payment_reference?: string | null
+          rate?: number
+          recorded_by?: string
+          slots?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tv_topups_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       unlock_codes: {
         Row: {
@@ -863,6 +969,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      active_tenant_id: { Args: Record<PropertyKey, never>; Returns: string }
       add_phone_topup: {
         Args: {
           p_carry_forward?: boolean
@@ -875,7 +982,23 @@ export type Database = {
         }
         Returns: number
       }
+      add_tv_topup: {
+        Args: {
+          p_id: string
+          p_override?: boolean
+          p_rate: number
+          p_recorded_by: string
+          p_reference: string
+          p_slots: number
+          p_tenant: string
+        }
+        Returns: number
+      }
       approve_payment: { Args: { p_id: string }; Returns: undefined }
+      can_manage_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       create_contract: {
         Args: {
           p_count: number
@@ -889,6 +1012,10 @@ export type Database = {
           p_total: number
         }
         Returns: string
+      }
+      create_tv_sale: {
+        Args: { p_customer: Json; p_device: Json; p_id: string; p_plan: Json }
+        Returns: Json
       }
       current_tenant_id: { Args: Record<PropertyKey, never>; Returns: string }
       has_role: {
@@ -919,6 +1046,7 @@ export type Database = {
           slug: string
         }[]
       }
+      validate_tv_sale: { Args: { p_plan: Json }; Returns: boolean }
     }
     Enums: {
       app_role: "super_admin" | "shop_owner" | "staff"

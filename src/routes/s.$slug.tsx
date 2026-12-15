@@ -1,3 +1,4 @@
+import { cleanShopSlug } from "@/lib/shop-slug";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -23,15 +24,15 @@ export const Route = createFileRoute("/s/$slug")({
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
     ],
     links: [
-      { rel: "manifest", href: `/api/public/shop/${params.slug}/manifest` },
-      { rel: "apple-touch-icon", href: `/api/public/shop/${params.slug}/icon` },
+      { rel: "manifest", href: `/api/public/shop/${cleanShopSlug(params.slug)}/manifest` },
+      { rel: "apple-touch-icon", href: `/api/public/shop/${cleanShopSlug(params.slug)}/icon` },
     ],
   }),
   component: ShopSignIn,
 });
 
 function ShopSignIn() {
-  const { slug } = Route.useParams();
+  const slug = cleanShopSlug(Route.useParams().slug);
   const nav = useNavigate();
   const { data: brand, isLoading } = useQuery({
     queryKey: ["brand", slug],

@@ -3,13 +3,13 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useI18n } from "@/lib/i18n";
-import { SETUP_STEPS, setupProgress, type SetupSteps } from "@/lib/setup-steps";
+import { SETUP_STEPS, TV_SETUP_STEPS, setupProgress, type SetupSteps } from "@/lib/setup-steps";
 
-export function SetupChecklist({ deviceId, steps }: { deviceId: string; steps: unknown }) {
+export function SetupChecklist({ deviceId, steps, tv = false }: { deviceId: string; steps: unknown; tv?: boolean }) {
   const { lang } = useI18n();
   const qc = useQueryClient();
   const current = (steps && typeof steps === "object" ? steps : {}) as SetupSteps;
-  const { done, total } = setupProgress(current);
+  const { done, total } = setupProgress(current,tv);
   const m = useMutation({
     mutationFn: async (next: SetupSteps) => {
       const { error } = await supabase.from("devices").update({ setup_steps: next }).eq("id", deviceId);
@@ -24,7 +24,7 @@ export function SetupChecklist({ deviceId, steps }: { deviceId: string; steps: u
         {lang === "ur" ? "سیٹ اپ چیک لسٹ" : "Setup checklist"} · {done}/{total}
       </summary>
       <ul className="mt-2 space-y-2">
-        {SETUP_STEPS.map((s) => (
+        {(tv ? TV_SETUP_STEPS : SETUP_STEPS).map((s) => (
           <li key={s.key}>
             <label className="flex items-center gap-2 text-sm">
               <Checkbox

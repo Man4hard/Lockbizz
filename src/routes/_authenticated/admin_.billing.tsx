@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -12,9 +12,11 @@ import { EmptyState, PageHeader } from "@/components/brand";
 import { PhoneTopupDialog, type TopupShop } from "@/components/PhoneTopupDialog";
 import { amISuperAdmin, getPrepaidBilling, saveBillingSettings } from "@/lib/admin.functions";
 import { fmtDateTime, money } from "@/lib/format";
+import { TvAdminPanel } from "@/components/TvAdminPanel";
 import { effectiveRate } from "@/lib/billing";
 
 export const Route = createFileRoute("/_authenticated/admin_/billing")({
+  validateSearch: (s: Record<string, unknown>): { type?: string; tvOffset?: number } => ({ ...(typeof s["type"] === "string" ? {type:s["type"]} : {}), ...(typeof s["tvOffset"] === "number" ? {tvOffset:s["tvOffset"]} : {}) }),
   head: () => ({ meta: [
     { title: "Prepaid Phones — Lockbizz" },
     { name: "description", content: "Manage prepaid shop phone allowances and received payments." },
@@ -27,6 +29,10 @@ export const Route = createFileRoute("/_authenticated/admin_/billing")({
 });
 
 function PrepaidPage() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const tv = search.type === "tv";
+  const tvOffset = Math.max(0, Math.floor(search.tvOffset ?? 0));
   const who = useQuery({ queryKey: ["am-super-admin"], queryFn: () => amISuperAdmin() });
   const [offset, setOffset] = useState(0);
   const [shop, setShop] = useState<TopupShop | null>(null);
@@ -35,8 +41,11 @@ function PrepaidPage() {
   if (who.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (!who.data?.isSuperAdmin) return <EmptyState>This page is only for the Lockbizz super admin.</EmptyState>;
   const rows = data?.rows ?? [];
+  const tabs = <div className="mb-5 flex gap-3"><Button asChild variant={!tv?"default":"outline"}><Link to="/admin/billing" search={{}}>Phone slots (Mobile + Hybrid)</Link></Button><Button asChild variant={tv?"default":"outline"}><Link to="/admin/billing" search={{type:"tv"}}>TV slots (TV + Hybrid)</Link></Button></div>;
+  if(tv) return <><PageHeader title="Prepaid TVs" subtitle="TV allowances, releases and real-model compatibility"/>{tabs}<TvAdminPanel offset={tvOffset} onOffset={n=>navigate({search:prev=>({...prev,tvOffset:n})})}/></>;
   return <>
     <PageHeader title="Prepaid Phones" subtitle="Phone allowances and received payments" />
+    {tabs}
     <div className="mb-5 grid grid-cols-2 gap-4 border-y py-4 md:grid-cols-4">
       {[
         ["Prepaid shops", rows.length],

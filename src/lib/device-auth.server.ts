@@ -62,5 +62,8 @@ export async function verifyDeviceRequest(
     .eq("id", deviceId)
     .maybeSingle();
   if (!dev || dev.deleted_at) return fail(404, "device not found");
+  // A suspended shop must not reach or control its phones through already-issued device secrets.
+  const { data: shop } = await supabaseAdmin.from("tenants").select("status").eq("id", dev.tenant_id).maybeSingle();
+  if (!shop || shop.status !== "active") return fail(403, "shop not active");
   return { ok: true, device: { deviceId: dev.id, tenantId: dev.tenant_id, raw } };
 }

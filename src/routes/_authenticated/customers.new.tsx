@@ -17,9 +17,12 @@ import { PageHeader } from "@/components/brand";
 import { enrollDevice, getEnrollPayload } from "@/lib/devices.functions";
 import { money, todayStr } from "@/lib/format";
 import { cleanImei, imei2Ok, imeiOk } from "@/lib/imei";
+import { createTvSale } from "@/lib/tv.functions";
+import { TV_CATEGORIES, type TvCategory } from "@/lib/shop-type";
 import { CONTRACT_GRACE_DAYS } from "@/lib/phone-timing";
 
 export const Route = createFileRoute("/_authenticated/customers/new")({
+  validateSearch: (s: Record<string, unknown>): { device?: string } => typeof s["device"] === "string" ? { device: s["device"] } : {},
   head: () => ({
     meta: [
       { title: "New financed sale — Lockbizz" },
@@ -30,13 +33,26 @@ export const Route = createFileRoute("/_authenticated/customers/new")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: Wizard,
+  component: SalePage,
 });
 
 const STEPS = ["Customer", "Phone", "Plan", "Enroll"];
 
+function SalePage() {
+  const { device } = Route.useSearch();
+  return <Wizard key={device ?? "default"} />;
+}
+
 function Wizard() {
-  const allowance = usePhoneAllowance();
+  const shop = usePhoneAllowance();
+  const { device } = Route.useSearch();
+  const tv = shop.data?.shop_type === "tv" || (shop.data?.shop_type === "hybrid" && device === "tv");
+  const allowance = usePhoneAllowance(tv ? "tv" : "phone");
+  const saveTv = useServerFn(createTvSale);
+  const [tvCategory,setTvCategory] = useState<TvCategory>("android_tv");
+  const [serial,setSerial] = useState("");
+  const [saleId] = useState(()=>crypto.randomUUID());
+  const steps = tv ? ["Customer", "TV", "Plan", "Link TV"] : STEPS;
   const qc = useQueryClient();
   const enroll = useServerFn(enrollDevice);
   const payload = useServerFn(getEnrollPayload);
@@ -58,12 +74,12 @@ function Wizard() {
 
   const valid = [
     c.name && /^\d{5}-?\d{7}-?\d$/.test(c.cnic) && c.phone && consent && file,
-    d.model.trim() && imeiOk(d.imei1) && imei2Ok(d.imei2),
+    d.model.trim() && (tv ? d.brand.trim() && serial.trim() : imeiOk(d.imei1) && imei2Ok(d.imei2)),
     Number(p.total) > 0 && Number(p.count) > 0 && Number(p.down) <= Number(p.total),
   ][step];
 
   async function submit() {
-    if (!imeiOk(d.imei1) || !imei2Ok(d.imei2)) {
+    if (!tv && (!imeiOk(d.imei1) || !imei2Ok(d.imei2))) {
       toast.error("IMEI must be 14 to 16 digits. Go back and correct it.");
       return;
     }
@@ -74,12 +90,17 @@ function Wizard() {
     setBusy(true);
     try {
       const { data: tenantId } = await supabase.rpc("current_tenant_id");
-      const customerId = crypto.randomUUID();
+      const customerId = tv ? saleId : crypto.randomUUID();
       const ext = file.name.split(".").pop() ?? "jpg";
       const path = `${tenantId}/${customerId}/agreement.${ext}`;
-      const up = await supabase.storage.from("agreements").upload(path, file);
+      const up = await supabase.storage.from("agreements").upload(path, file, {upsert:tv});
       if (up.error) throw up.error;
 
+      let deviceId: string;
+      if(tv) {
+        const saved = await saveTv({data:{requestId:customerId,customer:{name:c.name,cnic:c.cnic,phone:c.phone,whatsapp:c.whatsapp,address:c.address,guarantor_name:c.gname,guarantor_phone:c.gphone,agreement_url:path,consent:true},device:{brand:d.brand,model:d.model,serial_number:serial,tv_category:tvCategory},plan:{total:Number(p.total),down:Number(p.down),markup:Number(p.markup),count:Number(p.count),frequency:p.frequency==="weekly"?"weekly":"monthly",start:p.start}}});
+        deviceId=saved.deviceId;
+      } else {
       const ins = await supabase.from("customers").insert({
         id: customerId, name: c.name, cnic: c.cnic, phone: c.phone, whatsapp: c.whatsapp || null,
         address: c.address || null, guarantor_name: c.gname || null, guarantor_phone: c.gphone || null,
@@ -87,7 +108,8 @@ function Wizard() {
       });
       if (ins.error) throw ins.error;
 
-      const { deviceId } = await enroll({ data: { customerId, ...d } });
+      const enrolled = await enroll({ data: { customerId, ...d } });
+      deviceId = enrolled.deviceId;
       qc.invalidateQueries({ queryKey: ["phone-allowance"] });
       const ct = await supabase.rpc("create_contract", {
         p_customer: customerId, p_device: deviceId, p_total: Number(p.total), p_down: Number(p.down),
@@ -95,6 +117,8 @@ function Wizard() {
         p_start: p.start, p_grace: CONTRACT_GRACE_DAYS,
       });
       if (ct.error) throw ct.error;
+      }
+      for(const key of ["phone-allowance","devices","dashboard","customers"])qc.invalidateQueries({queryKey:[key]});
 
       let qr: string | undefined, linkCode: string | undefined, qrError: string | undefined;
       try { const p = await payload({ data: { deviceId } }); qr = p.json; linkCode = p.linkCode; }
@@ -110,10 +134,11 @@ function Wizard() {
 
   return (
     <>
-      <PageHeader title="New financed sale" subtitle="Customer consent, phone enrollment and installment plan" />
-      {step < 3 && <PhoneAllowance />}
+      <PageHeader title="New financed sale" subtitle={tv?"Customer consent, TV enrollment and installment plan":"Customer consent, phone enrollment and installment plan"} />
+      {shop.data?.shop_type === "hybrid" && step < 3 && <div className="mb-4 flex flex-wrap gap-3"><Button asChild variant={!tv ? "default" : "outline"}><Link to="/customers/new" search={{device:"phone"}}>Add a phone</Link></Button><Button asChild variant={tv ? "default" : "outline"}><Link to="/customers/new" search={{device:"tv"}}>Add a TV</Link></Button></div>}
+      {step < 3 && <PhoneAllowance deviceType={tv ? "tv" : "phone"} />}
       <ol className="mb-6 flex gap-2">
-        {STEPS.map((s, i) => (
+        {steps.map((s, i) => (
           <li key={s} className={`flex-1 rounded-lg px-3 py-2 text-center text-xs font-semibold ${i === step ? "bg-primary text-primary-foreground" : i < step ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`}>
             {i + 1}. {s}
           </li>
@@ -144,13 +169,16 @@ function Wizard() {
             </label>
           </>
         )}
+        {tv && step < 3 && <p role="status" className="mb-4 rounded-lg border p-3 text-sm">TV pilot: this exact brand, model and category must pass real-device protection testing before a customer sale can be saved.</p>}
         {step === 1 && (
           <Grid>
             <F label="Brand"><Input value={d.brand} onChange={sd("brand")} /></F>
             <F label="Model"><Input value={d.model} onChange={sd("model")} /></F>
+            {tv ? <><F label="TV category"><select aria-label="TV category" className="h-10 w-full rounded-md border bg-background px-3" value={tvCategory} onChange={e=>setTvCategory(e.target.value as TvCategory)}>{TV_CATEGORIES.map(c=><option key={c} value={c}>{c.replaceAll("_"," ")}</option>)}</select></F><F label="Serial number / shop asset reference"><Input aria-label="Serial number / shop asset reference" maxLength={100} value={serial} onChange={e=>setSerial(e.target.value)}/></F></> : <>
             <F label="IMEI 1 (dial *#06#)"><Input inputMode="numeric" value={d.imei1} onChange={sd("imei1")} /></F>
             <F label="IMEI 2 (optional)"><Input inputMode="numeric" value={d.imei2} onChange={sd("imei2")} /></F>
-            {((d.imei1 && !imeiOk(d.imei1)) || !imei2Ok(d.imei2)) && (
+            </>}
+            {!tv && ((d.imei1 && !imeiOk(d.imei1)) || !imei2Ok(d.imei2)) && (
               <p className="text-sm text-destructive sm:col-span-2">
                 Each IMEI must be 14 to 16 digits. Leave IMEI 2 empty if the phone has only one.
               </p>
@@ -160,7 +188,7 @@ function Wizard() {
         {step === 2 && (
           <>
             <Grid>
-              <F label="Phone price (Rs)"><Input type="number" value={p.total} onChange={sp("total")} /></F>
+              <F label={tv?"TV price (Rs)":"Phone price (Rs)"}><Input type="number" value={p.total} onChange={sp("total")} /></F>
               <F label="Down payment (Rs)"><Input type="number" value={p.down} onChange={sp("down")} /></F>
               <F label="Markup / profit (Rs)"><Input type="number" value={p.markup} onChange={sp("markup")} /></F>
               <F label="Number of installments"><Input type="number" min={1} max={36} value={p.count} onChange={sp("count")} /></F>
@@ -179,7 +207,7 @@ function Wizard() {
               Financed <b>{money(financed)}</b> → <b>{money(per)}</b> × {p.count || 0} installments
             </div>
             <p className="text-sm text-muted-foreground">
-              No grace days: the phone reminds the customer 2 days before and 1 day before each due date, and locks at 12:00 am on the due date if the installment is still unpaid.
+              No grace days: the device reminds the customer 2 days before and 1 day before each due date, and locks at 12:00 am on the due date if the installment is still unpaid.
             </p>
           </>
         )}
@@ -190,11 +218,11 @@ function Wizard() {
             {result.qr ? (
               <>
                 <p className="text-sm text-muted-foreground">
-                  Factory-reset the phone, tap the welcome screen 6 times and scan this QR. Keep it private.
+                  {tv ? "Install the TV APK, complete the model-specific management setup and enter the private link code below with the remote. Linking alone is not proof of protection." : "Factory-reset the phone, tap the welcome screen 6 times and scan this QR. Keep it private."}
                 </p>
-                <div className="mx-auto w-fit rounded-xl bg-white p-4">
+                {!tv && <div className="mx-auto w-fit rounded-xl bg-white p-4">
                   <QRCodeSVG value={result.qr} size={280} level="L" marginSize={1} />
-                </div>
+                </div>}
                 {result.linkCode && <div className="mx-auto max-w-sm"><LinkCode code={result.linkCode} /></div>}
               </>
             ) : (
@@ -212,7 +240,7 @@ function Wizard() {
             {step < 2 ? (
               <Button disabled={!valid || !allowance.data || !!allowance.data.block} onClick={() => setStep(step + 1)}>Next <ArrowRight /></Button>
             ) : (
-              <Button disabled={!valid || busy || !allowance.data || !!allowance.data.block} onClick={submit}>{busy ? "Saving…" : "Save & generate QR"}</Button>
+              <Button disabled={!valid || busy || !allowance.data || !!allowance.data.block} onClick={submit}>{busy ? "Saving…" : tv ? "Save & link TV" : "Save & generate QR"}</Button>
             )}
           </div>
         )}

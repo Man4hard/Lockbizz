@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { useI18n } from "@/lib/i18n";
+import { shopLabel } from "@/lib/shop-type";
 import { amISuperAdmin } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -39,7 +40,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const nav = useNavigate();
   const { data: tenant } = useQuery({
     queryKey: ["tenant"],
-    queryFn: async () => (await supabase.from("tenants").select("name, plan").single()).data,
+    queryFn: async () => (await supabase.from("tenants").select("name, plan, shop_type").single()).data,
   });
   const { data: admin } = useQuery({ queryKey: ["am-super-admin"], queryFn: () => amISuperAdmin() });
   return (
@@ -51,7 +52,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         Lockbizz
       </div>
       <div className="mb-4 rounded-lg bg-sidebar-accent px-3 py-2 text-xs">
-        <p className="opacity-60">Shop</p>
+        <p className="opacity-60">{shopLabel(tenant?.shop_type ?? "mobile", lang === "ur")}</p>
         <p className="truncate text-sm font-semibold">{tenant?.name ?? "…"}</p>
       </div>
       <nav className="flex-1 space-y-1">
@@ -62,8 +63,9 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
           activeProps={{ className: "bg-sidebar-accent !opacity-100 text-sidebar-primary" }}
         >
           <Smartphone className="size-4" />
-          {lang === "ur" ? "ڈیوائس شامل کریں" : "Add a Device"}
+          {tenant?.shop_type === "tv" ? (lang === "ur" ? "ٹی وی شامل کریں" : "Add a TV") : (lang === "ur" ? "ڈیوائس شامل کریں" : "Add a Device")}
         </Link>
+        {tenant?.shop_type === "hybrid" && <Link to="/customers/new" search={{ device: "tv" }} onClick={onNavigate} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium opacity-80 transition hover:bg-sidebar-accent hover:opacity-100"><Smartphone className="size-4" />{lang === "ur" ? "ٹی وی شامل کریں" : "Add a TV"}</Link>}
         {NAV.map((n) => (
           <Link
             key={n.to}
@@ -93,7 +95,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
             className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium opacity-80 transition hover:bg-sidebar-accent hover:opacity-100"
             activeProps={{ className: "bg-sidebar-accent !opacity-100 text-sidebar-primary" }}
           >
-            <Receipt className="size-4" /> Prepaid Phones
+            <Receipt className="size-4" /> Prepaid Shops
           </Link>
         )}
       </nav>

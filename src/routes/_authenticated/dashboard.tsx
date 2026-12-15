@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, Stat, StatusBadge } from "@/components/brand";
 import { fmtDate, money, todayStr } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { PhoneAllowance } from "@/components/PhoneAllowance";
+import { PhoneAllowance, usePhoneAllowance } from "@/components/PhoneAllowance";
 import { TestSoftwareButton } from "@/components/TestPhoneDialog";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -25,6 +25,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function Dashboard() {
   const { t, lang } = useI18n();
+  const allowance=usePhoneAllowance();
+  const tv=allowance.data?.shop_type==="tv";
   const today = todayStr();
   const monthStart = today.slice(0, 8) + "01";
 
@@ -59,9 +61,10 @@ function Dashboard() {
         actions={
           <>
             <Button asChild>
-              <Link to="/customers/new"><Smartphone /> {lang === "ur" ? "ڈیوائس شامل کریں" : "Add a Device"}</Link>
+              <Link to="/customers/new"><Smartphone /> {tv ? (lang === "ur" ? "ٹی وی شامل کریں" : "Add a TV") : (lang === "ur" ? "ڈیوائس شامل کریں" : "Add a Device")}</Link>
             </Button>
-            <TestSoftwareButton label={lang === "ur" ? "سافٹ ویئر ٹیسٹ کریں" : "Test the software"} />
+            {allowance.data?.shop_type === "hybrid" && <Button asChild><Link to="/customers/new" search={{device:"tv"}}><Smartphone />{lang === "ur" ? "ٹی وی شامل کریں" : "Add a TV"}</Link></Button>}
+            {!tv && <TestSoftwareButton label={lang === "ur" ? "سافٹ ویئر ٹیسٹ کریں" : "Test the software"} />}
           </>
         }
       />

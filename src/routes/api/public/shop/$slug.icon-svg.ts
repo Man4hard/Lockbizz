@@ -1,3 +1,4 @@
+import { cleanShopSlug } from "@/lib/shop-slug";
 import { createFileRoute } from "@tanstack/react-router";
 
 // Public, read-only: a scalable app icon (shop logo or a lock in the brand color) so phones can install the admin app full-screen.
@@ -6,7 +7,7 @@ export const Route = createFileRoute("/api/public/shop/$slug/icon-svg")({
     handlers: {
       GET: async ({ params }) => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data } = await supabaseAdmin.rpc("tenant_brand", { p_slug: params.slug });
+        const { data } = await supabaseAdmin.rpc("tenant_brand", { p_slug: cleanShopSlug(params.slug) });
         const t = data?.[0];
         if (!t) return new Response("Not found", { status: 404 });
         const color = /^#[0-9a-fA-F]{3,8}$/.test(t.brand_color ?? "") ? t.brand_color! : "#0f1b3d";

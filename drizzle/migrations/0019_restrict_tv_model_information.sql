@@ -1,0 +1,1 @@
+ALTER POLICY "Verified TV model information" ON public.tv_compatible_models TO authenticated USING (verified_at IS NOT NULL OR (SELECT public.has_role((SELECT auth.uid()), 'super_admin'::public.app_role)));

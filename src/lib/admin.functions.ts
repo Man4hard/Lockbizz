@@ -20,15 +20,15 @@ export const listShops = createServerFn({ method: "GET" })
     await assertSuperAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [shopsResult, settingsResult] = await Promise.all([
-      supabaseAdmin.from("tenants").select("id, name, slug, phone, plan, license_expiry, status, brand_color, logo_url, created_at, test_device_id, prepaid_remaining, prepaid_used, billing_rate, devices(count)").is("devices.deleted_at", null).order("created_at", { ascending: false }).limit(1000),
-      supabaseAdmin.from("platform_settings").select("apk_url, apk_checksum, billing_rate").maybeSingle(),
+      supabaseAdmin.from("tenants").select("id, name, slug, phone, plan, license_expiry, status, brand_color, logo_url, created_at, test_device_id, prepaid_remaining, prepaid_used, billing_rate, shop_type, tv_prepaid_remaining, tv_prepaid_used, tv_billing_rate, tv_test_shop, devices(count)").is("devices.deleted_at", null).order("created_at", { ascending: false }).limit(1000),
+      supabaseAdmin.from("platform_settings").select("apk_url, apk_checksum, billing_rate, tv_billing_rate, tv_apk_url, tv_apk_checksum").maybeSingle(),
     ]);
     if (shopsResult.error || settingsResult.error) throw new Error(shopsResult.error?.message ?? settingsResult.error?.message);
     const shops = shopsResult.data;
     const settings = settingsResult.data;
     return {
       shops: (shops ?? []).map((s) => ({ ...s, devices_used: s.devices[0]?.count ?? 0 })),
-      settings: { apk_url: settings?.apk_url ?? "", apk_checksum: settings?.apk_checksum ?? "", rate: Number(settings?.billing_rate ?? 200) },
+      settings: { apk_url: settings?.apk_url ?? "", apk_checksum: settings?.apk_checksum ?? "", rate: Number(settings?.billing_rate ?? 200), tvRate: settings?.tv_billing_rate ?? null, tv_apk_url: settings?.tv_apk_url ?? "", tv_apk_checksum: settings?.tv_apk_checksum ?? "" },
     };
   });
 
@@ -39,6 +39,8 @@ export const createShop = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
       name: z.string().trim().min(2).max(80),
+      shopType: z.enum(["mobile", "tv", "hybrid"]).default("mobile"),
+      tvTestShop: z.boolean().default(false),
       ownerName: z.string().trim().max(80).optional(),
       phone: z.string().trim().max(20).optional(),
       username: z.string().trim().min(3).max(30).regex(/^[a-zA-Z0-9-]+$/, "Letters, numbers and - only"),
@@ -46,6 +48,8 @@ export const createShop = createServerFn({ method: "POST" })
       plan: z.string().trim().min(1).max(30),
       initialPhones: z.number().int().min(0).max(100000),
       rate: z.number().min(0).max(100000).optional(),
+      initialTvs: z.number().int().min(0).max(100000).default(0),
+      tvRate: z.number().min(0).max(100000).optional(),
       paymentReceived: z.boolean(),
       licenseExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       brandColor: hex.optional(),
@@ -55,7 +59,13 @@ export const createShop = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    if (data.initialPhones > 0 && !data.paymentReceived) throw new Error("Confirm payment received before adding phone slots");
+    if ((data.initialPhones > 0 || data.initialTvs > 0) && !data.paymentReceived) throw new Error("Confirm payment received before adding phone slots");
+    if (data.shopType !== "hybrid" && data.initialTvs > 0) throw new Error("Separate initial TV slots are only for Hybrid shops");
+    if ((data.shopType === "tv" && data.initialPhones > 0) || data.initialTvs > 0) {
+      const { data: settings, error } = await supabaseAdmin.from("platform_settings").select("tv_billing_rate").single();
+      if (error) throw new Error(error.message);
+      if ((data.shopType === "hybrid" ? data.tvRate : data.rate) == null && settings?.tv_billing_rate == null) throw new Error("Set a TV price before adding paid slots");
+    }
     const username = normalizeUsername(data.username);
     const { data: taken } = await supabaseAdmin.from("tenants").select("id").eq("slug", username).maybeSingle();
     if (taken) throw new Error("That username is already used by another shop");
@@ -72,15 +82,34 @@ export const createShop = createServerFn({ method: "POST" })
     const { error: e2 } = await supabaseAdmin.from("tenants").update({
       slug: username, plan: data.plan, prepaid_remaining: 0, license_expiry: data.licenseExpiry,
       brand_color: data.brandColor ?? null, logo_url: data.logoUrl || null, phone: data.phone || null,
-      billing_rate: data.rate ?? null,
+      shop_type: data.shopType, tv_test_shop: data.shopType === "tv" && data.tvTestShop,
+      billing_rate: data.shopType !== "tv" ? data.rate ?? null : null,
+      tv_billing_rate: data.shopType === "tv" ? data.rate ?? null : data.shopType === "hybrid" ? data.tvRate ?? null : null,
     }).eq("id", prof.tenant_id);
     if (e2) throw new Error(e2.message);
     if (data.initialPhones > 0) {
-      const { data: settings, error: settingsError } = await supabaseAdmin.from("platform_settings").select("billing_rate").single();
+      const { data: settings, error: settingsError } = await supabaseAdmin.from("platform_settings").select("billing_rate, tv_billing_rate").single();
       if (settingsError) throw new Error(settingsError.message);
-      const { error: topupError } = await supabaseAdmin.rpc("add_phone_topup", {
+      const tv = data.shopType === "tv";
+      const rate = tv ? data.rate ?? settings?.tv_billing_rate : effectiveRate(data.rate, Number(settings?.billing_rate));
+      if (rate == null) throw new Error("Set a TV price before adding paid slots");
+      const { error: topupError } = tv ? await supabaseAdmin.rpc("add_tv_topup", {
+        p_id: crypto.randomUUID(), p_tenant: prof.tenant_id, p_slots: data.initialPhones,
+        p_rate: rate, p_reference: "Initial prepaid allowance", p_recorded_by: context.userId,
+      }) : await supabaseAdmin.rpc("add_phone_topup", {
         p_id: crypto.randomUUID(), p_tenant: prof.tenant_id, p_phones: data.initialPhones,
-        p_rate: effectiveRate(data.rate, Number(settings.billing_rate)), p_reference: "Initial prepaid allowance", p_recorded_by: context.userId,
+        p_rate: rate, p_reference: "Initial prepaid allowance", p_recorded_by: context.userId,
+      });
+      if (topupError) throw new Error(topupError.message);
+    }
+    if (data.shopType === "hybrid" && data.initialTvs > 0) {
+      const { data: settings, error } = await supabaseAdmin.from("platform_settings").select("tv_billing_rate").single();
+      if (error) throw new Error(error.message);
+      const rate = data.tvRate ?? settings?.tv_billing_rate;
+      if (rate == null) throw new Error("Set a TV price before adding paid slots");
+      const { error: topupError } = await supabaseAdmin.rpc("add_tv_topup", {
+        p_id: crypto.randomUUID(), p_tenant: prof.tenant_id, p_slots: data.initialTvs, p_rate: rate,
+        p_reference: "Initial prepaid allowance", p_recorded_by: context.userId,
       });
       if (topupError) throw new Error(topupError.message);
     }
@@ -180,7 +209,7 @@ export const getPrepaidBilling = createServerFn({ method: "GET" })
     await assertSuperAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [shops, topups, settings] = await Promise.all([
-      supabaseAdmin.from("tenants").select("id, name, slug, prepaid_remaining, prepaid_used, test_device_id, billing_rate").order("name").limit(1000),
+      supabaseAdmin.from("tenants").select("id, name, slug, prepaid_remaining, prepaid_used, test_device_id, billing_rate").in("shop_type", ["mobile", "hybrid"]).order("name").limit(1000),
       supabaseAdmin.from("phone_topups").select("id, tenant_id, phones, rate, amount, payment_reference, created_at, tenants(name)", { count: "exact" }).order("created_at", { ascending: false }).order("id").range(data.offset, data.offset + 49),
       supabaseAdmin.from("platform_settings").select("billing_rate, billing_payment_info").single(),
     ]);
@@ -196,7 +225,7 @@ export const addPhoneTopup = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [settings, shop] = await Promise.all([
       supabaseAdmin.from("platform_settings").select("billing_rate").single(),
-      supabaseAdmin.from("tenants").select("billing_rate").eq("id", data.tenantId).maybeSingle(),
+      supabaseAdmin.from("tenants").select("billing_rate").in("shop_type", ["mobile", "hybrid"]).eq("id", data.tenantId).maybeSingle(),
     ]);
     if (settings.error || !settings.data) throw new Error("Could not load the phone rate");
     if (shop.error) throw new Error(shop.error.message);

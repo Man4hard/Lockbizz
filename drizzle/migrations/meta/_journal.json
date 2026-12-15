@@ -113,6 +113,41 @@
       "when": 1796385832868,
       "tag": "0015_shop_phone_price",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797231958742,
+      "tag": "0016_mobile_tv_shops",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797232524945,
+      "tag": "0017_tv_enrollment_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797239303538,
+      "tag": "0018_hybrid_shop_enrollment",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797239990619,
+      "tag": "0019_restrict_tv_model_information",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797241056200,
+      "tag": "0020_payment_and_suspension_safeguards",
+      "breakpoints": true
     }
   ]
 }

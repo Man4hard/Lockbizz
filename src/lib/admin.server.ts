@@ -31,6 +31,7 @@ export async function shopDeleteInfo(db: SupabaseClient, tenantId: string) {
 export async function deleteShopData(db: SupabaseClient, tenantId: string, userIds: string[], tables: readonly string[]) {
   const stopped = await db.from("tenants").update({ status: "suspended" }).eq("id", tenantId);
   if (stopped.error) throw new Error(stopped.error.message);
+  await deleteShopFiles(db, tenantId);
   for (const table of tables) {
     const { error } = await db.from(table).delete().eq("tenant_id", tenantId);
     if (error) throw new Error(`Could not delete ${table}: ${error.message}`);
@@ -43,4 +44,25 @@ export async function deleteShopData(db: SupabaseClient, tenantId: string, userI
   if (profiles.error) throw new Error(profiles.error.message);
   const shop = await db.from("tenants").delete().eq("id", tenantId);
   if (shop.error) throw new Error(shop.error.message);
+}
+
+/** Removes the shop's signed agreements first, so links issued before deletion stop opening at once. */
+export async function deleteShopFiles(db: SupabaseClient, tenantId: string) {
+  const bucket = db.storage.from("agreements");
+  for (;;) {
+    const folders = await bucket.list(tenantId, { limit: 100 });
+    if (folders.error) throw new Error(`Could not list agreement files: ${folders.error.message}`);
+    if (!folders.data.length) return;
+    const paths: string[] = [];
+    for (const entry of folders.data) {
+      const base = `${tenantId}/${entry.name}`;
+      if (entry.id) { paths.push(base); continue; } // a file directly in the shop folder
+      const files = await bucket.list(base, { limit: 1000 });
+      if (files.error) throw new Error(`Could not list agreement files: ${files.error.message}`);
+      paths.push(...files.data.map((f) => `${base}/${f.name}`));
+    }
+    if (!paths.length) return;
+    const removed = await bucket.remove(paths);
+    if (removed.error) throw new Error(`Could not delete agreement files: ${removed.error.message}`);
+  }
 }

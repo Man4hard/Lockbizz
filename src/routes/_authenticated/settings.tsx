@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/brand";
 import { supabase } from "@/integrations/supabase/client";
+import { shopLabel } from "@/lib/shop-type";
 import { fmtDate } from "@/lib/format";
+import { useServerFn } from "@tanstack/react-start";
+import { getShopAppDownload } from "@/lib/tv.functions";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -26,6 +29,8 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 function SettingsPage() {
   const { t } = useI18n();
+  const download=useServerFn(getShopAppDownload);
+  const app=useQuery({queryKey:["shop-app"],queryFn:()=>download()});
   const qc = useQueryClient();
   const { data: tenant } = useQuery({
     queryKey: ["tenant-full"],
@@ -74,7 +79,7 @@ function SettingsPage() {
         <div className="lb-card space-y-4 p-5">
           <h2 className="font-display text-lg font-bold">Payment accounts</h2>
           <p className="text-sm text-muted-foreground">
-            Customers see these on their locked phone under "Pay now". After paying, they call you and you unlock the phone.
+            Customers pay your accounts directly. Easypaisa appears on the lock screen when set. Check the payment and record it in the dashboard.
           </p>
           {([
             ["easypaisa", "Easypaisa"],
@@ -88,12 +93,13 @@ function SettingsPage() {
           ))}
         </div>
 
+        {app.data && (app.data.type === "hybrid" ? [["Mobile", app.data.mobileUrl], ["TV", app.data.tvUrl]] : [[app.data.type === "tv" ? "TV" : "Mobile", app.data.url]]).map(([label, url]) => <div key={label} className="lb-card space-y-2 p-5"><h2 className="font-display text-lg font-bold">{label} lock app</h2>{url ? <a href={url} target="_blank" rel="noreferrer" className="text-primary underline">Download {label} APK</a> : <p className="text-sm text-muted-foreground">The super admin has not set the {label} app download yet.</p>}</div>)}
         <Button className="w-fit" onClick={() => save.mutate()} disabled={save.isPending || !tenant}>Save settings</Button>
 
         {tenant && (
           <div className="lb-card p-5 text-sm">
             <h2 className="mb-2 font-display text-lg font-bold">License</h2>
-            <p>Plan <b className="capitalize">{tenant.plan}</b> · <b>{tenant.prepaid_remaining ?? "Prepaid setup pending"}</b> paid phone slots remaining · valid until <b>{fmtDate(tenant.license_expiry)}</b></p>
+            <p>{shopLabel(tenant.shop_type)} · Plan <b className="capitalize">{tenant.plan}</b> · <b>{tenant.shop_type === "tv" ? tenant.tv_prepaid_remaining : tenant.prepaid_remaining}</b> paid {tenant.shop_type === "tv" ? "TV" : "phone"} slots remaining{tenant.shop_type === "hybrid" && <> · <b>{tenant.tv_prepaid_remaining}</b> paid TV slots remaining</>} · valid until <b>{fmtDate(tenant.license_expiry)}</b></p>
           </div>
         )}
       </div>

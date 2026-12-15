@@ -80,7 +80,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
   return <div className="lb-card p-8 text-center text-sm text-muted-foreground">{children}</div>;
 }
 
-export function EnrollQrDialog({ deviceId, open, onOpenChange }: { deviceId: string | null; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function EnrollQrDialog({ deviceId, open, onOpenChange, tv = false }: { deviceId: string | null; open: boolean; onOpenChange: (o: boolean) => void; tv?: boolean }) {
   const q = useMutation({ mutationFn: (id: string) => getEnrollPayload({ data: { deviceId: id } }) });
   const { mutate } = q;
   useEffect(() => {
@@ -90,14 +90,14 @@ export function EnrollQrDialog({ deviceId, open, onOpenChange }: { deviceId: str
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Enrollment QR</DialogTitle>
+          <DialogTitle>{tv ? "Link TV" : "Enrollment QR"}</DialogTitle>
           <DialogDescription>
-            Factory-reset the phone, tap the welcome screen 6 times, then scan this code. Keep it private — it contains this phone's secret.
+            {tv ? "Install the TV APK and follow model-specific management setup. Enter this private link code with the remote." : "Factory-reset the phone, tap the welcome screen 6 times, then scan this code. Keep it private — it contains this phone's secret."}
           </DialogDescription>
         </DialogHeader>
         {q.isPending && <p className="py-10 text-center text-sm text-muted-foreground">Generating…</p>}
         {q.error && <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{(q.error as Error).message}</p>}
-        {q.data && (
+        {q.data && !tv && (
           <div className="flex justify-center rounded-xl bg-white p-4">
             <QRCodeSVG value={q.data.json} size={300} level="L" marginSize={1} />
           </div>
@@ -108,7 +108,7 @@ export function EnrollQrDialog({ deviceId, open, onOpenChange }: { deviceId: str
   );
 }
 
-type Dev = { id: string; lock_state: string; enrollment_status: string };
+type Dev = { id: string; lock_state: string; enrollment_status: string; device_type?: string; is_test?: boolean };
 
 /** Lock / unlock / locate / message / release + offline code generator for one device. */
 export function DeviceControls({ device, customerName, customerPhone }: { device: Dev; customerName?: string | undefined; customerPhone?: string | null | undefined }) {
@@ -118,7 +118,8 @@ export function DeviceControls({ device, customerName, customerPhone }: { device
   const [qrOpen, setQrOpen] = useState(false);
   const [testOpen, setTestOpen] = useState(false);
   const { data: testId } = useTestDeviceId();
-  const isTest = !!testId && testId === device.id;
+  const tv = device.device_type === "tv";
+  const isTest = !tv && (device.is_test === true || (!!testId && testId === device.id));
 
   const send = useMutation({
     mutationFn: async (type: string) => {
@@ -126,7 +127,9 @@ export function DeviceControls({ device, customerName, customerPhone }: { device
       if (error) throw error;
     },
     onSuccess: (_d, type) => {
-      toast.success(`“${type}” sent. The phone gets it at its next check-in; opening the Lockbizz app on the phone speeds it up.`);
+      toast.success(`“${type}” queued. The ${tv ? "TV" : "phone"} receives it at its next check-in; this is not confirmation that it has finished.`);
+      qc.invalidateQueries({queryKey:["devices"]});
+      qc.invalidateQueries({queryKey:["customer"]});
       qc.invalidateQueries({ queryKey: ["commands", device.id] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -148,7 +151,7 @@ export function DeviceControls({ device, customerName, customerPhone }: { device
   if (device.lock_state === "released") {
     return (
       <div className="rounded-lg bg-primary/10 p-3 text-sm text-primary">
-        <ShieldOff className="mr-1 inline size-4" /> This phone is released. All restrictions are removed and the customer can uninstall the app.
+        <ShieldOff className="mr-1 inline size-4" /> {tv ? "This TV is marked released. Confirm on the TV that management restrictions are removed before handover." : "This phone is released. All restrictions are removed and the customer can uninstall the app."}
       </div>
     );
   }
@@ -164,20 +167,20 @@ export function DeviceControls({ device, customerName, customerPhone }: { device
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="destructive" onClick={() => setConfirm("lock")}><Lock /> Lock</Button>
         <Button size="sm" variant="outline" onClick={() => send.mutate("unlock")}><Unlock /> Unlock</Button>
-        <Button size="sm" variant="outline" onClick={() => send.mutate("locate")}><MapPin /> Locate</Button>
+        {!tv && <Button size="sm" variant="outline" onClick={() => send.mutate("locate")}><MapPin /> Locate</Button>}
         <Button size="sm" variant="outline" onClick={() => send.mutate("show_message")}><MessageSquare /> Remind</Button>
         <Button size="sm" variant="secondary" onClick={() => setCodeOpen(true)}><KeyRound /> Offline code</Button>
-        <Button size="sm" variant="secondary" onClick={() => setQrOpen(true)}><QrCode /> Enrollment QR</Button>
+        <Button size="sm" variant="secondary" onClick={() => setQrOpen(true)}><QrCode /> {tv ? "Link TV" : "Enrollment QR"}</Button>
         <Button size="sm" variant="outline" className="border-primary text-primary" onClick={() => setConfirm("release")}><ShieldOff /> Release device</Button>
       </div>
 
       <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirm === "lock" ? "Lock this phone now?" : "Release this phone permanently?"}</AlertDialogTitle>
+            <AlertDialogTitle>{confirm === "lock" ? `Lock this ${tv?"TV":"phone"} now?` : `Release this ${tv?"TV":"phone"} permanently?`}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirm === "lock"
-                ? `${customerName ?? "The customer"} will see the lock screen. Calls and emergency dialer keep working.`
+                ? `${customerName ?? "The customer"} will see the lock screen.${tv ? " TV input and reset limits depend on the verified model." : " Calls and emergency dialer keep working."}`
                 : "All restrictions are removed and the phone becomes fully free. Do this only after the final installment is paid. The phone is released at its next check-in; if it is offline, use Offline code → Release instead."}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -189,7 +192,7 @@ export function DeviceControls({ device, customerName, customerPhone }: { device
       </AlertDialog>
 
       <CodeDialog onReleased={() => markReleased.mutate()} deviceId={device.id} customerName={customerName} customerPhone={customerPhone} open={codeOpen} onOpenChange={setCodeOpen} />
-      <EnrollQrDialog deviceId={device.id} open={qrOpen} onOpenChange={setQrOpen} />
+      <EnrollQrDialog deviceId={device.id} tv={tv} open={qrOpen} onOpenChange={setQrOpen} />
       {isTest && <TestPhoneDialog deviceId={device.id} showQr open={testOpen} onOpenChange={setTestOpen} />}
     </>
   );

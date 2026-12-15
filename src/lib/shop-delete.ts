@@ -3,7 +3,7 @@
 /** Tenant-scoped tables, children first, so each delete never hits a row another table still points at. */
 export const SHOP_DATA_DELETE_ORDER = [
   "payments", "installments", "unlock_codes", "device_commands", "device_events",
-  "contracts", "devices", "customers", "audit_logs", "phone_topups", "shop_bills",
+  "contracts", "devices", "customers", "audit_logs", "tv_topups", "phone_topups", "shop_bills",
 ] as const;
 
 /** What the super admin must type to confirm: the shop username, or "delete" for a shop without one. */

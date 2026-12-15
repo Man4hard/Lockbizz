@@ -2,6 +2,16 @@ import { describe, expect, it } from "vitest";
 import { enrollBlockReason, loginEmail, renewOneYear } from "@/lib/license";
 
 describe("license rules", () => {
+  it("Hybrid TV sales use only the TV balance", () => {
+    const shop = {status:"active",license_expiry:"2030-01-01",shop_type:"hybrid",prepaid_remaining:10,tv_prepaid_remaining:0};
+    expect(enrollBlockReason(shop,"2026-12-14","tv")).toMatch(/TV allowance exhausted/);
+    expect(enrollBlockReason({...shop,tv_prepaid_remaining:1,prepaid_remaining:0},"2026-12-14","tv")).toBeNull();
+  });
+  it("Hybrid phone sales use only the phone balance", () => {
+    const shop = {status:"active",license_expiry:"2030-01-01",shop_type:"hybrid",prepaid_remaining:0,tv_prepaid_remaining:10};
+    expect(enrollBlockReason(shop,"2026-12-14","phone")).toMatch(/Phone allowance exhausted/);
+    expect(enrollBlockReason({...shop,prepaid_remaining:1,tv_prepaid_remaining:0},"2026-12-14","phone")).toBeNull();
+  });
   it("renewal adds one year to a future expiry", () => {
     expect(renewOneYear("2027-03-10", "2026-11-30")).toBe("2028-03-10");
   });
