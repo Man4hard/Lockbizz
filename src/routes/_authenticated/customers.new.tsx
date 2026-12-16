@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { LinkCode } from "@/components/LinkCode";
-import { TvActivateButton } from "@/components/TvActivateButton";
+import { TvLinkSteps } from "@/components/TvActivateButton";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -170,7 +170,7 @@ function Wizard() {
             </label>
           </>
         )}
-        {tv && step < 3 && <p role="status" className="mb-4 rounded-lg border p-3 text-sm">TV pilot: this exact brand, model and category must pass real-device protection testing before a customer sale can be saved.</p>}
+        {tv && step < 3 && <p role="status" className="mb-4 rounded-lg border p-3 text-sm">No Super Admin model approval is required. Use your TV slots, then install and activate TV protection before handing over the device.</p>}
         {step === 1 && (
           <Grid>
             <F label="Brand"><Input value={d.brand} onChange={sd("brand")} /></F>
@@ -219,13 +219,13 @@ function Wizard() {
             {result.qr ? (
               <>
                 <p className="text-sm text-muted-foreground">
-                  {tv ? "Install the TV APK, complete the model-specific management setup and enter the private link code below with the remote. Linking alone is not proof of protection." : "Factory-reset the phone, tap the welcome screen 6 times and scan this QR. Keep it private."}
+                  {tv ? "Join the TV with a USB cable and tap the button below. The binding code appears once the TV app is installed." : "Factory-reset the phone, tap the welcome screen 6 times and scan this QR. Keep it private."}
                 </p>
                 {!tv && <div className="mx-auto w-fit rounded-xl bg-white p-4">
                   <QRCodeSVG value={result.qr} size={280} level="L" marginSize={1} />
                 </div>}
-                {result.linkCode && <div className="mx-auto max-w-sm"><LinkCode code={result.linkCode} /></div>}
-                {tv && <div className="mx-auto max-w-sm"><TvActivateButton /></div>}
+                {tv ? <div className="mx-auto max-w-sm"><TvLinkSteps code={result.linkCode} /></div>
+                  : result.linkCode && <div className="mx-auto max-w-sm"><LinkCode code={result.linkCode} /></div>}
               </>
             ) : (
               <p className="rounded-lg bg-warning/25 p-3 text-sm">

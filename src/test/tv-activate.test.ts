@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checksumMatches, classifyTvActivation, looksLikeApk, tvActivationOk, tvInstallOk } from "@/lib/tv-activate";
+import { checksumMatches, classifyTvActivation, looksLikeApk, tvActivationOk, tvInstallOk, tvAppOnTv } from "@/lib/tv-activate";
 
 const installed = "package:/data/app/pk.lockbizz.tv/base.apk";
 const features = "feature:android.software.leanback\nfeature:android.software.device_admin\n";
@@ -90,5 +90,14 @@ describe("TV app file before it goes onto a TV", () => {
     expect(tvInstallOk("Performing Streamed Install\nSuccess")).toBe(true);
     expect(tvInstallOk("Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]")).toBe(false);
     expect(tvInstallOk("")).toBe(false);
+  });
+});
+
+describe("binding code after install", () => {
+  it("is held back only while the TV app is missing", () => {
+    expect(tvAppOnTv("app_missing")).toBe(false);
+    expect(tvAppOnTv("activated")).toBe(true);
+    expect(tvAppOnTv("already_active")).toBe(true);
+    expect(tvAppOnTv("accounts")).toBe(true);
   });
 });

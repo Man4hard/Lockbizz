@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Remove TV model approval from enrollment; six rollback enrollments cover Android TV, Google TV and TV boxes in TV/Hybrid shops; browser guidance checks and 74 unit tests pass
 - [x] "Install and activate TV": the same button puts the TV app on the TV over the cable when it is missing (official file from Lockbizz, or a file the owner picks), then turns protection on
 - [ ] Try "Install and activate TV" on a real TV with a USB cable — needs the owner's hardware; not testable here
 - [x] One-tap "Activate TV" in the dashboard over a USB cable (Link TV window and the sale-saved screen)

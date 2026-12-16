@@ -55,7 +55,7 @@ use the editor.
 - Reminder days and the phone lock moment come only from src/lib/phone-timing.ts, spread into the QR, link and heartbeat responses; contracts store zero grace days. Why: the owner replaced grace days with two reminders, and installed phones obey the `grace_days` value the server sends.
 
 - Super Admin assigns Mobile, TV or Hybrid at creation; Hybrid supports both device types, but slot accounting and prices remain type-specific. Why: one hybrid login must not spend the other device balance.
-- TV sales use create_tv_sale and TV credits use add_tv_topup transactions; verified models gate paid enrollment. Why: failures and retries cannot consume extra slots or claim untested protection.
+- TV sales use create_tv_sale and TV credits use add_tv_topup transactions; model verification is informational, never an enrollment gate. Why: any model is allowed; slots stay atomic.
 - TV model reads expose verified rows to signed-in users and all rows to Super Admin only. Why: unapproved testing records must not be a general catalog.
 - TV source lives in Man4hard/lockbizz-tv, seeded from the latest mobile source; shared security changes need tests in both. Why: separate APK releases without regressing mobile.
 - contracts, installments and payments are read-only to the browser; they change only through create_contract, record_payment, approve_payment and reject_payment, which require the shop owner (or super admin) for money actions. Why: a shop member must not mark debts paid or release a device by editing rows.
@@ -63,3 +63,5 @@ use the editor.
 - consent_at is set by the guard_customer_consent trigger only when the agreement file exists in the shop's folder. Why: consent must not be a browser-supplied claim.
 - Shop deletion removes the shop's agreement files first (deleteShopFiles). Why: links issued before deletion must stop opening.
 - toCsv prefixes formula-like text with a quote. Why: customer-entered text must not run as a spreadsheet formula.
+
+- TV grants expire separately. Why: preserve due dates.

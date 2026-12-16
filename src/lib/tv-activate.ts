@@ -102,3 +102,6 @@ export function checksumMatches(sha256Hex: string, saved: string | null | undefi
 export const tvInstallOk = (pmInstall: string) => /^\s*Success\b/m.test(pmInstall) && !/Failure/i.test(pmInstall);
 
 export const tvActivationOk = (r: TvActivationResult) => r === "activated" || r === "already_active";
+
+/** The binding code is shown only once the TV app is on the TV, whether or not protection switched on. */
+export const tvAppOnTv = (result: TvActivationResult) => result !== "app_missing";

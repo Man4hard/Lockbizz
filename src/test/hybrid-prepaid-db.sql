@@ -12,10 +12,7 @@ BEGIN
   blocked:=false;
   BEGIN INSERT INTO public.devices(tenant_id,device_type,model) VALUES(tid,'phone','No phone slots'); EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM LIKE '%Phone allowance exhausted%'; END;
   IF NOT blocked THEN RAISE EXCEPTION 'TV balance authorized a phone'; END IF;
-  blocked:=false;
-  BEGIN INSERT INTO public.devices(tenant_id,device_type,brand,model,tv_category,serial_number) VALUES(tid,'tv','Hybrid fixture',model_ref,'google_tv','QA'); EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM LIKE '%not passed%'; END;
-  IF NOT blocked OR (SELECT tv_prepaid_remaining FROM public.tenants WHERE id=tid)<>1 THEN RAISE EXCEPTION 'Unverified hybrid TV consumed a slot'; END IF;
-  INSERT INTO public.tv_compatible_models(brand,model,tv_category,verified_at) VALUES('Hybrid fixture',model_ref,'google_tv',now());
+  -- An uncatalogued TV model is accepted without approval and consumes only a TV slot.
   INSERT INTO public.devices(tenant_id,device_type,brand,model,tv_category,serial_number) VALUES(tid,'tv','Hybrid fixture',model_ref,'google_tv','QA');
   IF (SELECT tv_prepaid_remaining FROM public.tenants WHERE id=tid)<>0 OR (SELECT prepaid_used FROM public.tenants WHERE id=tid)<>1 OR (SELECT tv_prepaid_used FROM public.tenants WHERE id=tid)<>1 THEN RAISE EXCEPTION 'Hybrid counters are not separate'; END IF;
   remaining:=public.add_phone_topup(request_id,tid,2,0,'Hybrid QA',admin_id);

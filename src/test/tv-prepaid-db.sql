@@ -14,10 +14,7 @@ BEGIN
   blocked:=false;
   BEGIN INSERT INTO public.devices(tenant_id,device_type,model,tv_category,serial_number) VALUES(mobile_id,'tv','Wrong type','android_tv','QA'); EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM LIKE '%does not match%'; END;
   IF NOT blocked THEN RAISE EXCEPTION 'Mobile shop accepted a TV'; END IF;
-  blocked:=false;
-  BEGIN INSERT INTO public.devices(tenant_id,device_type,brand,model,tv_category,serial_number) VALUES(tv_id,'tv','QA fixture',rid::text,'android_tv','QA'); EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM LIKE '%not passed%'; END;
-  IF NOT blocked OR (SELECT tv_prepaid_remaining FROM public.tenants WHERE id=tv_id)<>1 THEN RAISE EXCEPTION 'Unverified model used a slot'; END IF;
-  INSERT INTO public.tv_compatible_models(brand,model,tv_category,verified_at) VALUES('QA fixture',rid::text,'android_tv',now());
+  -- An uncatalogued TV model is accepted without approval and consumes only a TV slot.
   INSERT INTO public.devices(tenant_id,device_type,brand,model,tv_category,serial_number) VALUES(tv_id,'tv','QA fixture',rid::text,'android_tv','QA') RETURNING id INTO dev_id;
   IF (SELECT tv_prepaid_remaining FROM public.tenants WHERE id=tv_id)<>0 OR (SELECT tv_prepaid_used FROM public.tenants WHERE id=tv_id)<>1 OR (SELECT prepaid_remaining FROM public.tenants WHERE id=mobile_id)<>1 THEN RAISE EXCEPTION 'TV consumption changed the wrong balance'; END IF;
   blocked:=false;

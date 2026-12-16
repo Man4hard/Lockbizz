@@ -4,7 +4,7 @@ import { CheckCircle2, FileUp, Loader2, ShieldCheck, TriangleAlert, Usb } from "
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
-import { TV_ACTIVATION_TEXT, checksumMatches, looksLikeApk, tvActivationOk, type TvActivationResult, type TvApkProblem } from "@/lib/tv-activate";
+import { TV_ACTIVATION_TEXT, checksumMatches, looksLikeApk, tvActivationOk, tvAppOnTv, type TvActivationResult, type TvApkProblem } from "@/lib/tv-activate";
 import { getTvAppFile } from "@/lib/tv.functions";
 import { activateTvOverUsb, type TvApkSource, type TvUsbStage } from "@/lib/tv-usb";
 
@@ -77,7 +77,7 @@ const sha256Hex = async (bytes: Uint8Array) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource)), (b) => b.toString(16).padStart(2, "0")).join("");
 
 /** One tap: installs Lockbizz TV when missing and makes it the TV's managing app, over a USB cable, straight from the browser. */
-export function TvActivateButton() {
+export function TvActivateButton({ onInstalled }: { onInstalled?: () => void } = {}) {
   const { lang } = useI18n();
   const appFile = useServerFn(getTvAppFile);
   const [s, setS] = useState<State>({ step: "idle" });
@@ -123,7 +123,10 @@ export function TvActivateButton() {
         setFile(null);
         setS({ step: "need_file", reason: out.reason });
       } else if (out.kind === "install_failed") setS({ step: "install_failed", detail: out.detail });
-      else setS({ step: "done", result: out.result, detail: out.detail, installed: out.installed });
+      else {
+        setS({ step: "done", result: out.result, detail: out.detail, installed: out.installed });
+        if (tvAppOnTv(out.result)) onInstalled?.();
+      }
     } catch (e) {
       const err = e instanceof Error ? e : new Error(String(e));
       if (err.name === "NotFoundError") setS({ step: "idle" }); // picker closed without choosing
@@ -193,6 +196,34 @@ export function TvActivateButton() {
           <Usb /> {s.step === "idle" || s.step === "need_file" || running ? T.button[lang] : T.again[lang]}
         </Button>
       )}
+    </div>
+  );
+}
+
+const L = {
+  wait: { en: "The binding code will appear here after the TV app is installed.", ur: "ٹی وی ایپ لگنے کے بعد بائنڈنگ کوڈ یہاں نظر آئے گا۔" },
+  code: { en: "Binding code — open Lockbizz TV on the TV and type this code with the remote:", ur: "بائنڈنگ کوڈ — ٹی وی پر لاک بِز ٹی وی کھولیں اور ریموٹ سے یہ کوڈ لکھیں:" },
+  once: { en: "Works once, for 1 hour. Keep it private.", ur: "صرف ایک بار، ایک گھنٹے تک چلتا ہے۔ اسے خفیہ رکھیں۔" },
+} as const;
+
+/** TV setup in order: first install and protect over USB, then the binding code once the app is on the TV. */
+export function TvLinkSteps({ code }: { code?: string | undefined }) {
+  const { lang } = useI18n();
+  const [ready, setReady] = useState(false);
+  return (
+    <div className="space-y-3" data-testid="tv-link-steps">
+      <TvActivateButton onInstalled={() => setReady(true)} />
+      {code && ready ? (
+        <div className={lang === "ur" ? "space-y-1 rounded-lg border border-dashed p-3 text-center [&_p]:leading-loose" : "space-y-1 rounded-lg border border-dashed p-3 text-center"} data-testid="tv-binding-code">
+          <p className="text-xs text-muted-foreground">{L.code[lang]}</p>
+          <p dir="ltr" className="font-mono text-2xl font-bold tracking-widest">{code}</p>
+          <p className="text-[11px] text-muted-foreground">{L.once[lang]}</p>
+        </div>
+      ) : code ? (
+        <div className={lang === "ur" ? "rounded-lg border border-dashed p-3 text-center [&_p]:leading-loose" : "rounded-lg border border-dashed p-3 text-center"}>
+          <p className="text-xs text-muted-foreground">{L.wait[lang]}</p>
+        </div>
+      ) : null}
     </div>
   );
 }

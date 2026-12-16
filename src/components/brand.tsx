@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { LinkCode } from "@/components/LinkCode";
-import { TvActivateButton } from "@/components/TvActivateButton";
+import { TvLinkSteps } from "@/components/TvActivateButton";
 import { toast } from "sonner";
 import { Copy, Lock, MapPin, MessageSquare, Unlock, KeyRound, ShieldOff, QrCode, FlaskConical } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -93,7 +93,7 @@ export function EnrollQrDialog({ deviceId, open, onOpenChange, tv = false }: { d
         <DialogHeader>
           <DialogTitle>{tv ? "Link TV" : "Enrollment QR"}</DialogTitle>
           <DialogDescription>
-            {tv ? "Install the TV APK and follow model-specific management setup. Enter this private link code with the remote." : "Factory-reset the phone, tap the welcome screen 6 times, then scan this code. Keep it private — it contains this phone's secret."}
+            {tv ? "Join the TV with a USB cable and tap the button below. The binding code appears once the TV app is installed." : "Factory-reset the phone, tap the welcome screen 6 times, then scan this code. Keep it private — it contains this phone's secret."}
           </DialogDescription>
         </DialogHeader>
         {q.isPending && <p className="py-10 text-center text-sm text-muted-foreground">Generating…</p>}
@@ -103,8 +103,7 @@ export function EnrollQrDialog({ deviceId, open, onOpenChange, tv = false }: { d
             <QRCodeSVG value={q.data.json} size={300} level="L" marginSize={1} />
           </div>
         )}
-        {q.data && <LinkCode code={q.data.linkCode} />}
-        {tv && <TvActivateButton />}
+        {tv ? <TvLinkSteps code={q.data?.linkCode} /> : q.data && <LinkCode code={q.data.linkCode} />}
       </DialogContent>
     </Dialog>
   );

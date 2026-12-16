@@ -148,6 +148,13 @@
       "when": 1797241056200,
       "tag": "0020_payment_and_suspension_safeguards",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797411004905,
+      "tag": "0021_allow_tv_models_without_approval",
+      "breakpoints": true
     }
   ]
 }
