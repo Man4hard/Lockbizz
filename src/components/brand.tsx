@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { LinkCode } from "@/components/LinkCode";
+import { TvActivateButton } from "@/components/TvActivateButton";
 import { toast } from "sonner";
 import { Copy, Lock, MapPin, MessageSquare, Unlock, KeyRound, ShieldOff, QrCode, FlaskConical } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -103,6 +104,7 @@ export function EnrollQrDialog({ deviceId, open, onOpenChange, tv = false }: { d
           </div>
         )}
         {q.data && <LinkCode code={q.data.linkCode} />}
+        {tv && <TvActivateButton />}
       </DialogContent>
     </Dialog>
   );

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { LinkCode } from "@/components/LinkCode";
+import { TvActivateButton } from "@/components/TvActivateButton";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -224,6 +225,7 @@ function Wizard() {
                   <QRCodeSVG value={result.qr} size={280} level="L" marginSize={1} />
                 </div>}
                 {result.linkCode && <div className="mx-auto max-w-sm"><LinkCode code={result.linkCode} /></div>}
+                {tv && <div className="mx-auto max-w-sm"><TvActivateButton /></div>}
               </>
             ) : (
               <p className="rounded-lg bg-warning/25 p-3 text-sm">

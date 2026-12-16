@@ -1,0 +1,2 @@
+- TV protection is switched on from the browser over WebUSB: src/lib/tv-usb.ts loads the USB libraries by dynamic import on the tap, and src/lib/tv-activate.ts decides the result from the TV's replies. Why: shop owners cannot run setup commands, and the libraries are browser-only.
+- The TV app file reaches the browser through the signed-in route /api/tv-apk (it streams the saved link), and the browser installs it only when it matches the saved checksum. Why: the browser cannot read the download link cross-site, and a wrong file must never go onto a customer's TV.

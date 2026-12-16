@@ -1,4 +1,9 @@
 # Roadmap
+- [x] "Install and activate TV": the same button puts the TV app on the TV over the cable when it is missing (official file from Lockbizz, or a file the owner picks), then turns protection on
+- [ ] Try "Install and activate TV" on a real TV with a USB cable — needs the owner's hardware; not testable here
+- [x] One-tap "Activate TV" in the dashboard over a USB cable (Link TV window and the sale-saved screen)
+- [x] Improve TV offline unlocking until signed expiry, preserve contract dates and remove customer check-in button; 26 Kotlin tests + 8 dashboard compatibility tests passed; TV source synced
+- [ ] Verify updated offline unlocking on owner’s TV emulator — requires pulling the new TV source and running in Android Studio
 - [x] Add Hybrid shop creation, both enrollment paths, separate allowances/downloads; browser checks, 58 unit tests and rollback accounting checks passed
 - [x] Separate Mobile/TV shops, type-specific enrollment and transactional TV allowances
 - [x] TV app prototype source in lockbizz-tv, remote screen, setup and compatibility checklist

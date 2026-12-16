@@ -22,6 +22,7 @@ import { Route as AuthenticatedInstallmentsRouteImport } from './routes/_authent
 import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticated/payments'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as ApiTvApkRouteImport } from './routes/api/tv-apk'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin_.billing'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers.index'
@@ -101,6 +102,11 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiTvApkRoute = ApiTvApkRouteImport.update({
+  id: '/api/tv-apk',
+  path: '/api/tv-apk',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SSlugRoute = SSlugRouteImport.update({
   id: '/s/$slug',
   path: '/s/$slug',
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/payments': typeof AuthenticatedPaymentsRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/tv-apk': typeof ApiTvApkRoute
   '/s/$slug': typeof SSlugRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
@@ -202,6 +209,7 @@ export interface FileRoutesByTo {
   '/payments': typeof AuthenticatedPaymentsRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/tv-apk': typeof ApiTvApkRoute
   '/s/$slug': typeof SSlugRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
@@ -229,6 +237,7 @@ export interface FileRoutesById {
   '/_authenticated/payments': typeof AuthenticatedPaymentsRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/api/tv-apk': typeof ApiTvApkRoute
   '/s/$slug': typeof SSlugRoute
   '/_authenticated/admin_/billing': typeof AuthenticatedAdminBillingRoute
   '/_authenticated/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
@@ -256,6 +265,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/reports'
     | '/settings'
+    | '/api/tv-apk'
     | '/s/$slug'
     | '/admin/billing'
     | '/customers/$customerId'
@@ -281,6 +291,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/reports'
     | '/settings'
+    | '/api/tv-apk'
     | '/s/$slug'
     | '/admin/billing'
     | '/customers/$customerId'
@@ -307,6 +318,7 @@ export interface FileRouteTypes {
     | '/_authenticated/payments'
     | '/_authenticated/reports'
     | '/_authenticated/settings'
+    | '/api/tv-apk'
     | '/s/$slug'
     | '/_authenticated/admin_/billing'
     | '/_authenticated/customers/$customerId'
@@ -325,6 +337,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiTvApkRoute: typeof ApiTvApkRoute
   SSlugRoute: typeof SSlugRoute
   ApiPublicDeviceV1EventsRoute: typeof ApiPublicDeviceV1EventsRoute
   ApiPublicDeviceV1HeartbeatRoute: typeof ApiPublicDeviceV1HeartbeatRoute
@@ -426,6 +439,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/tv-apk': {
+      id: '/api/tv-apk'
+      path: '/api/tv-apk'
+      fullPath: '/api/tv-apk'
+      preLoaderRoute: typeof ApiTvApkRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/s/$slug': {
       id: '/s/$slug'
@@ -547,6 +567,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiTvApkRoute: ApiTvApkRoute,
   SSlugRoute: SSlugRoute,
   ApiPublicDeviceV1EventsRoute: ApiPublicDeviceV1EventsRoute,
   ApiPublicDeviceV1HeartbeatRoute: ApiPublicDeviceV1HeartbeatRoute,
