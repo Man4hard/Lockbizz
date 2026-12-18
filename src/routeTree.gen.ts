@@ -22,12 +22,12 @@ import { Route as AuthenticatedInstallmentsRouteImport } from './routes/_authent
 import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticated/payments'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
-import { Route as ApiTvApkRouteImport } from './routes/api/tv-apk'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin_.billing'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers.index'
 import { Route as AuthenticatedCustomersCustomerIdRouteImport } from './routes/_authenticated/customers.$customerId'
 import { Route as AuthenticatedCustomersNewRouteImport } from './routes/_authenticated/customers.new'
+import { Route as ApiPublicTvAppRouteImport } from './routes/api/public/tv-app'
 import { Route as ApiPublicDeviceV1EventsRouteImport } from './routes/api/public/device/v1/events'
 import { Route as ApiPublicDeviceV1HeartbeatRouteImport } from './routes/api/public/device/v1/heartbeat'
 import { Route as ApiPublicDeviceV1LinkRouteImport } from './routes/api/public/device/v1/link'
@@ -102,11 +102,6 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ApiTvApkRoute = ApiTvApkRouteImport.update({
-  id: '/api/tv-apk',
-  path: '/api/tv-apk',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SSlugRoute = SSlugRouteImport.update({
   id: '/s/$slug',
   path: '/s/$slug',
@@ -136,6 +131,11 @@ const AuthenticatedCustomersNewRoute =
     path: '/customers/new',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicTvAppRoute = ApiPublicTvAppRouteImport.update({
+  id: '/api/public/tv-app',
+  path: '/api/public/tv-app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicDeviceV1EventsRoute = ApiPublicDeviceV1EventsRouteImport.update({
   id: '/api/public/device/v1/events',
   path: '/api/public/device/v1/events',
@@ -183,11 +183,11 @@ export interface FileRoutesByFullPath {
   '/payments': typeof AuthenticatedPaymentsRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/settings': typeof AuthenticatedSettingsRoute
-  '/api/tv-apk': typeof ApiTvApkRoute
   '/s/$slug': typeof SSlugRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/customers/new': typeof AuthenticatedCustomersNewRoute
+  '/api/public/tv-app': typeof ApiPublicTvAppRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/api/public/device/v1/events': typeof ApiPublicDeviceV1EventsRoute
   '/api/public/device/v1/heartbeat': typeof ApiPublicDeviceV1HeartbeatRoute
@@ -209,11 +209,11 @@ export interface FileRoutesByTo {
   '/payments': typeof AuthenticatedPaymentsRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/settings': typeof AuthenticatedSettingsRoute
-  '/api/tv-apk': typeof ApiTvApkRoute
   '/s/$slug': typeof SSlugRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/customers/new': typeof AuthenticatedCustomersNewRoute
+  '/api/public/tv-app': typeof ApiPublicTvAppRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
   '/api/public/device/v1/events': typeof ApiPublicDeviceV1EventsRoute
   '/api/public/device/v1/heartbeat': typeof ApiPublicDeviceV1HeartbeatRoute
@@ -237,11 +237,11 @@ export interface FileRoutesById {
   '/_authenticated/payments': typeof AuthenticatedPaymentsRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
-  '/api/tv-apk': typeof ApiTvApkRoute
   '/s/$slug': typeof SSlugRoute
   '/_authenticated/admin_/billing': typeof AuthenticatedAdminBillingRoute
   '/_authenticated/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/_authenticated/customers/new': typeof AuthenticatedCustomersNewRoute
+  '/api/public/tv-app': typeof ApiPublicTvAppRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/api/public/device/v1/events': typeof ApiPublicDeviceV1EventsRoute
   '/api/public/device/v1/heartbeat': typeof ApiPublicDeviceV1HeartbeatRoute
@@ -265,11 +265,11 @@ export interface FileRouteTypes {
     | '/payments'
     | '/reports'
     | '/settings'
-    | '/api/tv-apk'
     | '/s/$slug'
     | '/admin/billing'
     | '/customers/$customerId'
     | '/customers/new'
+    | '/api/public/tv-app'
     | '/customers/'
     | '/api/public/device/v1/events'
     | '/api/public/device/v1/heartbeat'
@@ -291,11 +291,11 @@ export interface FileRouteTypes {
     | '/payments'
     | '/reports'
     | '/settings'
-    | '/api/tv-apk'
     | '/s/$slug'
     | '/admin/billing'
     | '/customers/$customerId'
     | '/customers/new'
+    | '/api/public/tv-app'
     | '/customers'
     | '/api/public/device/v1/events'
     | '/api/public/device/v1/heartbeat'
@@ -318,11 +318,11 @@ export interface FileRouteTypes {
     | '/_authenticated/payments'
     | '/_authenticated/reports'
     | '/_authenticated/settings'
-    | '/api/tv-apk'
     | '/s/$slug'
     | '/_authenticated/admin_/billing'
     | '/_authenticated/customers/$customerId'
     | '/_authenticated/customers/new'
+    | '/api/public/tv-app'
     | '/_authenticated/customers/'
     | '/api/public/device/v1/events'
     | '/api/public/device/v1/heartbeat'
@@ -337,8 +337,8 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  ApiTvApkRoute: typeof ApiTvApkRoute
   SSlugRoute: typeof SSlugRoute
+  ApiPublicTvAppRoute: typeof ApiPublicTvAppRoute
   ApiPublicDeviceV1EventsRoute: typeof ApiPublicDeviceV1EventsRoute
   ApiPublicDeviceV1HeartbeatRoute: typeof ApiPublicDeviceV1HeartbeatRoute
   ApiPublicDeviceV1LinkRoute: typeof ApiPublicDeviceV1LinkRoute
@@ -440,13 +440,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/api/tv-apk': {
-      id: '/api/tv-apk'
-      path: '/api/tv-apk'
-      fullPath: '/api/tv-apk'
-      preLoaderRoute: typeof ApiTvApkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/s/$slug': {
       id: '/s/$slug'
       path: '/s/$slug'
@@ -481,6 +474,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/customers/new'
       preLoaderRoute: typeof AuthenticatedCustomersNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/tv-app': {
+      id: '/api/public/tv-app'
+      path: '/api/public/tv-app'
+      fullPath: '/api/public/tv-app'
+      preLoaderRoute: typeof ApiPublicTvAppRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/device/v1/events': {
       id: '/api/public/device/v1/events'
@@ -567,8 +567,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  ApiTvApkRoute: ApiTvApkRoute,
   SSlugRoute: SSlugRoute,
+  ApiPublicTvAppRoute: ApiPublicTvAppRoute,
   ApiPublicDeviceV1EventsRoute: ApiPublicDeviceV1EventsRoute,
   ApiPublicDeviceV1HeartbeatRoute: ApiPublicDeviceV1HeartbeatRoute,
   ApiPublicDeviceV1LinkRoute: ApiPublicDeviceV1LinkRoute,

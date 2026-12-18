@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { LinkCode } from "@/components/LinkCode";
-import { TvLinkSteps } from "@/components/TvActivateButton";
+import { LinkCode, TvBindingCode } from "@/components/LinkCode";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -219,13 +218,12 @@ function Wizard() {
             {result.qr ? (
               <>
                 <p className="text-sm text-muted-foreground">
-                  {tv ? "Join the TV with a USB cable and tap the button below. The binding code appears once the TV app is installed." : "Factory-reset the phone, tap the welcome screen 6 times and scan this QR. Keep it private."}
+                  {tv ? "Open Lockbizz TV on the TV and type the binding code below with the remote." : "Factory-reset the phone, tap the welcome screen 6 times and scan this QR. Keep it private."}
                 </p>
                 {!tv && <div className="mx-auto w-fit rounded-xl bg-white p-4">
                   <QRCodeSVG value={result.qr} size={280} level="L" marginSize={1} />
                 </div>}
-                {tv ? <div className="mx-auto max-w-sm"><TvLinkSteps code={result.linkCode} /></div>
-                  : result.linkCode && <div className="mx-auto max-w-sm"><LinkCode code={result.linkCode} /></div>}
+                {result.linkCode && <div className="mx-auto max-w-sm">{tv ? <TvBindingCode code={result.linkCode} /> : <LinkCode code={result.linkCode} />}</div>}
               </>
             ) : (
               <p className="rounded-lg bg-warning/25 p-3 text-sm">

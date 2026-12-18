@@ -1,7 +1,10 @@
 # Roadmap
+- [x] Public bilingual Lockbizz welcome page, software details and Shop Login; verified desktop/mobile, language switch and FAQ
+- [x] Public WhatsApp contact 03436937400; verified international chat link
+- [x] Cable install button removed (the owner's TV port only reads drives); TV binding code shows right after the sale and in Link TV
+- [ ] Lockbizz TV Helper phone app (Wi-Fi install + protection): source delivered; needs an Android Studio build and a try on the owner's real TV
 - [x] Remove TV model approval from enrollment; six rollback enrollments cover Android TV, Google TV and TV boxes in TV/Hybrid shops; browser guidance checks and 74 unit tests pass
 - [x] "Install and activate TV": the same button puts the TV app on the TV over the cable when it is missing (official file from Lockbizz, or a file the owner picks), then turns protection on
-- [ ] Try "Install and activate TV" on a real TV with a USB cable — needs the owner's hardware; not testable here
 - [x] One-tap "Activate TV" in the dashboard over a USB cable (Link TV window and the sale-saved screen)
 - [x] Improve TV offline unlocking until signed expiry, preserve contract dates and remove customer check-in button; 26 Kotlin tests + 8 dashboard compatibility tests passed; TV source synced
 - [ ] Verify updated offline unlocking on owner’s TV emulator — requires pulling the new TV source and running in Android Studio

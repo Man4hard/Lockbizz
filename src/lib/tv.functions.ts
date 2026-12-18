@@ -56,8 +56,3 @@ export const getShopAppDownload = createServerFn({method:"GET"}).middleware([req
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server"); const {data:settings}=await supabaseAdmin.from("platform_settings").select("apk_url,tv_apk_url").single();
   return {type:shop.shop_type,url:shop.shop_type==="tv" ? settings?.tv_apk_url ?? null : shop.apk_url || settings?.apk_url || null, mobileUrl:shop.shop_type!=="tv" ? shop.apk_url || settings?.apk_url || null : null, tvUrl:shop.shop_type!=="mobile" ? settings?.tv_apk_url ?? null : null};
 });
-/** Whether an official TV app file is saved, and the checksum a file must match before it goes onto a TV. */
-export const getTvAppFile = createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async ()=>{
-  const {supabaseAdmin}=await import("@/integrations/supabase/client.server"); const {data:settings}=await supabaseAdmin.from("platform_settings").select("tv_apk_url,tv_apk_checksum").single();
-  return {hasLink:(settings?.tv_apk_url ?? "").trim().startsWith("https://"),checksum:settings?.tv_apk_checksum?.trim() || null};
-});
