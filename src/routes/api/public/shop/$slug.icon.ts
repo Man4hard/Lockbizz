@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // Public, read-only: serves the shop's logo (stored as a small data URL) as an image.
 export const Route = createFileRoute("/api/public/shop/$slug/icon")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ params }) => {

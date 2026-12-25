@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
  * Both values are already public (the link is a public download), so no sign-in is needed and nothing else is returned.
  */
 export const Route = createFileRoute("/api/public/tv-app")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async () => {

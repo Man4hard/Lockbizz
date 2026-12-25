@@ -10,6 +10,7 @@ const Body = z.object({ code: z.string().max(40), device_type: z.enum(["phone","
  * characters, single use, 1-hour expiry, only for a phone that has never checked in.
  */
 export const Route = createFileRoute("/api/public/device/v1/link")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

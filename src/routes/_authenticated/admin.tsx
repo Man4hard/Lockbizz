@@ -24,6 +24,7 @@ import { TestSoftwareButton } from "@/components/TestPhoneDialog";
 import { saveTvSettings } from "@/lib/tv.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { type?: string } => typeof s["type"] === "string" ? { type: s["type"] } : {},
   head: () => ({
     meta: [

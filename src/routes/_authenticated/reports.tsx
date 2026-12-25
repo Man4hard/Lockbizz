@@ -8,6 +8,7 @@ import { downloadCsv, installmentState, money, todayStr } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/reports")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Reports — Lockbizz" },

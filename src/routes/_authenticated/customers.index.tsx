@@ -10,6 +10,7 @@ import { fmtDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/customers/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Customers — Lockbizz" },

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/reset-password")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Set a new password — Lockbizz" },
     { name: "description", content: "Securely reset your Lockbizz shop account password." },

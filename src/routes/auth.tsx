@@ -10,6 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import { loginEmail } from "@/lib/license";
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Sign in — Lockbizz" },

@@ -8,6 +8,7 @@ const Body = z.object({
 });
 
 export const Route = createFileRoute("/api/public/device/v1/events")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

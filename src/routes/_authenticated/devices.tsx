@@ -12,6 +12,7 @@ import { TestSoftwareButton } from "@/components/TestPhoneDialog";
 import { DeleteDeviceButton } from "@/components/DeleteDeviceButton";
 
 export const Route = createFileRoute("/_authenticated/devices")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Devices — Lockbizz" },

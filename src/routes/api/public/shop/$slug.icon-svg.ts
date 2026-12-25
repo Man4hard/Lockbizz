@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // Public, read-only: a scalable app icon (shop logo or a lock in the brand color) so phones can install the admin app full-screen.
 export const Route = createFileRoute("/api/public/shop/$slug/icon-svg")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ params }) => {

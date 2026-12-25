@@ -8,6 +8,7 @@ import { fmtDate, installmentState, money, todayStr } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/installments")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Installments — Lockbizz" },

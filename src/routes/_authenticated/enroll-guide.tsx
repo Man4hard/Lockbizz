@@ -4,6 +4,7 @@ import { usePhoneAllowance } from "@/components/PhoneAllowance";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/enroll-guide")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { device?: string } => typeof s["device"] === "string" ? {device:s["device"]} : {},
   head: () => ({
     meta: [

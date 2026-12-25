@@ -10,6 +10,7 @@ import { PhoneAllowance, usePhoneAllowance } from "@/components/PhoneAllowance";
 import { TestSoftwareButton } from "@/components/TestPhoneDialog";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Dashboard — Lockbizz" },

@@ -13,6 +13,7 @@ import { DeviceControls, EmptyState, StatusBadge } from "@/components/brand";
 import { fmtDate, fmtDateTime, installmentState, money } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/customers/$customerId")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Customer ledger — Lockbizz" },

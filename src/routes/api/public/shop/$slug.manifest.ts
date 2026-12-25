@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // Public, read-only: returns only the shop's display name and color for the installable admin app.
 export const Route = createFileRoute("/api/public/shop/$slug/manifest")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ params }) => {

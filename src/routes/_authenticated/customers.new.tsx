@@ -22,6 +22,7 @@ import { TV_CATEGORIES, type TvCategory } from "@/lib/shop-type";
 import { CONTRACT_GRACE_DAYS } from "@/lib/phone-timing";
 
 export const Route = createFileRoute("/_authenticated/customers/new")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { device?: string } => typeof s["device"] === "string" ? { device: s["device"] } : {},
   head: () => ({
     meta: [

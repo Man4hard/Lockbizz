@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { loginEmail } from "@/lib/license";
 
 export const Route = createFileRoute("/s/$slug")({
+  staticData: { sitemap: false },
   head: ({ params }) => ({
     meta: [
       { title: "Shop sign in — Lockbizz" },

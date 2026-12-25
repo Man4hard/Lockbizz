@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/brand";
 
 export const Route = createFileRoute("/_authenticated/change-password")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Change password — Lockbizz" },

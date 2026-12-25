@@ -16,6 +16,7 @@ import { TvAdminPanel } from "@/components/TvAdminPanel";
 import { effectiveRate } from "@/lib/billing";
 
 export const Route = createFileRoute("/_authenticated/admin_/billing")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { type?: string; tvOffset?: number } => ({ ...(typeof s["type"] === "string" ? {type:s["type"]} : {}), ...(typeof s["tvOffset"] === "number" ? {tvOffset:s["tvOffset"]} : {}) }),
   head: () => ({ meta: [
     { title: "Prepaid Phones — Lockbizz" },

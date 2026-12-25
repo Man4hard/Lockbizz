@@ -16,6 +16,7 @@ const Body = z
   .passthrough();
 
 export const Route = createFileRoute("/api/public/device/v1/heartbeat")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

@@ -9,6 +9,7 @@ import { fmtDateTime, money } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/payments")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Payments — Lockbizz" },

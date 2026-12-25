@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Lockbizz — Installment lock software for mobile & TV shops" },
